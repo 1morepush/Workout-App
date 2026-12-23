@@ -7,29 +7,36 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TRAIN">
-<meta name="theme-color" content="#0D0C0A">
+<meta name="theme-color" content="#1F57E7">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>TRAIN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ── TOKENS ──────────────────────────────────────── */
+/* The look comes from competition bumper plates on a rubber floor: each kind of
+   day has a plate colour, and everything else stays graphite and chalk. Red is
+   nobody's day colour, so it always means "over" or "delete". */
 :root {
-  --bg:         #0D0C0A;
-  --bg-card:    #141210;
-  --bg-inner:   #191714;
-  --gold:       #C9A84C;
-  --rust:       #C8552A;
-  --silver:     #BFBDB3;
-  --muted-day:  #6B6560;
-  --text:       #EFE9DC;
-  --text-sub:   #79756C;
-  --text-dim:   #3A3730;
-  --border:     #1E1C18;
-  --border-md:  #2C2922;
-  --day-color:  var(--gold);   /* overridden per day via JS */
+  --bg:         #15171A;
+  --bg-card:    #1E2125;
+  --bg-inner:   #282C31;
+  --text:       #F3F5F4;
+  --text-sub:   #B1B8BF;   /* 4.5:1 or better on every ground above */
+  --text-dim:   #969EA6;
+  --border:     #2B3036;
+  --border-md:  #434A52;
+  --accent:     #7FABFF;
+  --deload:     #FFA640;
+  --danger:     #FF7A6B;
+  --day-color:  var(--accent);   /* the day's plate, light enough to read on graphite (set in JS) */
+  --field:      #1F57E7;         /* the same plate at full strength, for the header */
+  --on-field:   #FFFFFF;
+  --ink:        #101214;         /* text on a coloured fill */
+  --display:    'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body:       'Barlow', system-ui, sans-serif;
   --safe-t:     env(safe-area-inset-top,    0px);
   --safe-b:     env(safe-area-inset-bottom, 0px);
 }
@@ -41,17 +48,13 @@ html { font-size: 16px; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--body);
   min-height: 100dvh;
   overflow-x: hidden;
 }
 
-/* subtle warm grain */
-body::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
-  opacity: .6;
-}
+button, input, textarea { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* ── APP SHELL ───────────────────────────────────── */
 /* iOS zooms the page into any text field smaller than 16px when it's tapped.
@@ -61,88 +64,36 @@ body::after {
 }
 #app { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: calc(70px + var(--safe-b)); }
 
-/* ── STICKY HEADER SHELL ─────────────────────────── */
-.sticky-shell { position: sticky; top: 0; z-index: 100; background: var(--bg); }
-
 /* ── HEADER ──────────────────────────────────────── */
-.app-header {
-  padding: calc(var(--safe-t) + 14px) 18px 0;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
-}
-
-/* top bar: plan label + date pill */
-.hdr-top {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 10px;
-}
-.plan-label {
-  font-family: 'DM Mono', monospace; font-size: 9.5px;
-  letter-spacing: .2em; text-transform: uppercase; color: var(--text-sub);
-}
-.date-pill {
-  font-family: 'DM Mono', monospace; font-size: 9.5px;
-  letter-spacing: .12em; text-transform: uppercase;
-  color: var(--text-sub); border: 1px solid var(--border-md);
-  border-radius: 20px; padding: 4px 11px;
-}
-
-/* hero: TODAY + DAY TYPE */
-.hdr-hero { margin-bottom: 12px; }
-.hero-viewing-label {
-  font-family: 'Bebas Neue', cursive; font-size: 66px;
-  color: var(--text); letter-spacing: .02em; line-height: .9;
-  display: block;
-}
+/* Only the day buttons and the bar stay put while you scroll: `top` is set in
+   renderHeader() to minus the height of everything above them. */
+.sticky-shell { position: sticky; top: 0; z-index: 100; background: var(--field); color: var(--on-field); transition: background .25s; }
+.app-header { padding: calc(var(--safe-t) + 14px) 16px 0; }
+.hdr-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 500; }
+.hdr-hero { margin: 10px 0 14px; }
+.hero-viewing-label { font-size: 17px; font-weight: 600; display: block; }
 .hero-daytype {
-  font-family: 'Bebas Neue', cursive; font-size: 62px;
-  color: var(--day-color); letter-spacing: .02em; line-height: .9;
-  display: block; transition: color .25s;
+  font-family: var(--display); font-weight: 700; font-size: clamp(56px, 19vw, 84px);
+  line-height: .86; letter-spacing: -.01em; display: block; margin: 2px 0 8px -2px;
 }
-.hero-subtitle {
-  font-family: 'DM Mono', monospace; font-size: 9.5px;
-  letter-spacing: .2em; text-transform: uppercase;
-  color: var(--text-sub); margin-top: 7px; display: block;
-}
+.hero-subtitle { font-size: 15px; display: block; }
 
-/* day pills */
-.pills-row {
-  display: flex; gap: 6px; overflow-x: auto;
-  padding-bottom: 2px; scrollbar-width: none;
-  margin-bottom: 10px;
-}
-.pills-row::-webkit-scrollbar { display: none; }
-
+.hdr-stick { padding: calc(var(--safe-t) + 8px) 0 10px; margin-top: calc(-1 * var(--safe-t)); }
+.pills-row { display: flex; gap: 4px; }
 .day-pill {
-  flex: 1 1 0; min-width: 0; background: none; cursor: pointer;   /* all seven fit a 390px phone */
-  border: 1px solid var(--border-md); border-radius: 20px;
-  padding: 5px 0 4px; display: flex; flex-direction: column;
-  align-items: center; gap: 3px; transition: border-color .2s;
+  flex: 1 1 0; min-width: 0; height: 44px; background: none; border: none; border-radius: 8px;
+  color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
 }
-.dp-label {
-  font-family: 'DM Mono', monospace; font-size: 10px;
-  letter-spacing: .1em; color: var(--text-sub);
-  transition: color .2s; text-transform: uppercase;
-}
-.dp-dot {
-  width: 4px; height: 4px; border-radius: 50%;
-  background: transparent; transition: background .2s;
-}
-.day-pill.is-viewing { border-color: var(--day-color); }
-.day-pill.is-viewing .dp-label { color: var(--day-color); }
+.dp-label { font-size: 15px; font-weight: 600; }
+.dp-dot { width: 14px; height: 3px; border-radius: 2px; background: transparent; }
+.day-pill.is-today .dp-dot { background: currentColor; }
+.day-pill.is-viewing { background: var(--on-field); color: var(--field); }
 
-/* sets completed bar */
-.sets-bar {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 9px 0 0; border-top: 1px solid var(--border);
-}
-.sets-label {
-  font-family: 'DM Mono', monospace; font-size: 9px;
-  letter-spacing: .18em; text-transform: uppercase; color: var(--text-sub);
-}
-.sets-count {
-  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-sub);
-}
+/* the loaded bar: one plate per exercise, filled as its sets are done */
+.sets-bar { display: flex; align-items: center; gap: 12px; padding-top: 10px; }
+.sets-bar svg { flex: 1; min-width: 0; height: 46px; display: block; overflow: visible; }
+.sets-count { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1; white-space: nowrap; text-align: right; }
+.sets-label { font-size: 13px; font-weight: 500; display: block; text-align: right; }
 
 /* ── MAIN ────────────────────────────────────────── */
 /* Bottom padding lets the last card scroll clear of the floating add/reset buttons,
@@ -170,20 +121,20 @@ body::after {
 .card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
 
 .card-name {
-  font-size: 16px; font-weight: 600; color: var(--text);
+  font-size: 17px; font-weight: 600; color: var(--text);
   line-height: 1.2;
 }
 .card-note {
-  font-size: 12px; color: var(--text-sub); font-style: italic;
+  font-size: 14px; color: var(--text-sub);
   margin-top: 3px; line-height: 1.3;
 }
 .card-sr {
-  font-family: 'DM Mono', monospace; font-size: 13px;
-  color: var(--day-color); white-space: nowrap; letter-spacing: .02em;
+  font-family: var(--body); font-size: 15px;
+  color: var(--day-color); white-space: nowrap;
 }
 .card-edit-btn {
   background: none; border: none; color: var(--text-dim);
-  font-size: 12px; padding: 2px; cursor: pointer;
+  font-size: 14px; padding: 2px; cursor: pointer;
   border-radius: 4px; transition: color .15s;
 }
 .card-edit-btn:active, .card-edit-btn.on { color: var(--day-color); }
@@ -198,19 +149,19 @@ body::after {
   width: 38px; height: 38px; border-radius: 50%;
   background: rgba(255,255,255,.04); border: 1.5px solid rgba(255,255,255,.1);
   display: flex; align-items: center; justify-content: center;
-  font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+  font-family: var(--body); font-size: 14px; font-weight: 500;
   color: var(--text-sub); cursor: pointer; flex-shrink: 0;
   transition: background .18s, border-color .18s, color .18s, transform .1s;
   user-select: none;
 }
 .dot.done {
-  background: var(--day-color); border-color: var(--day-color); color: #0D0C0A;
+  background: var(--day-color); border-color: var(--day-color); color: var(--ink);
   font-size: 0; /* hide number, show checkmark via ::after */
 }
 .dot.done::after {
   content: '';
   width: 13px; height: 8px;
-  border-left: 2px solid #0D0C0A; border-bottom: 2px solid #0D0C0A;
+  border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
   transform: rotate(-45deg) translateY(-2px);
   display: block;
 }
@@ -218,7 +169,7 @@ body::after {
 
 /* weight chip (inline, right of dots) */
 .wt-chip {
-  margin-left: auto; font-family: 'DM Mono', monospace; font-size: 10.5px;
+  margin-left: auto; font-family: var(--body); font-size: 13px;
   color: var(--text-sub); background: rgba(255,255,255,.03);
   border: 1px solid var(--border-md); border-radius: 5px; padding: 4px 8px;
   cursor: pointer; white-space: nowrap; user-select: none; align-self: center;
@@ -234,17 +185,17 @@ body::after {
   padding: 4px 14px 0; gap: 6px;
 }
 .prev-wt-label {
-  font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: .13em;
-  color: var(--text-dim); text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
+  color: var(--text-dim);
 }
 .prev-wt-val {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .08em;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-dim); background: var(--bg-inner);
   border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px;
 }
 .wt-input {
-  margin-left: auto; width: 74px; font-family: 'DM Mono', monospace;
-  font-size: 11px; background: var(--bg); border: 1px solid var(--day-color);
+  margin-left: auto; width: 74px; font-family: var(--body);
+  font-size: 13px; background: var(--bg); border: 1px solid var(--day-color);
   border-radius: 5px; padding: 4px 7px; color: var(--day-color); outline: none;
   align-self: center;
 }
@@ -257,16 +208,15 @@ body::after {
   border-top: 1px solid var(--border); cursor: pointer;
   transition: background .2s;
 }
-.rest-icon { font-size: 13px; opacity: .55; }
+.rest-icon { font-size: 15px; opacity: .55; }
 .rest-text {
-  font-family: 'DM Mono', monospace; font-size: 10.5px;
-  letter-spacing: .15em; text-transform: uppercase; color: var(--text-sub);
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
   transition: color .2s;
 }
 .rest-btn.counting { background: color-mix(in srgb, var(--day-color) 9%, transparent); }
 .rest-btn.counting .rest-text { color: var(--day-color); }
-.rest-btn.warn     { background: rgba(200,85,42,.1); }
-.rest-btn.warn .rest-text { color: var(--rust); animation: blink .7s ease-in-out infinite; }
+.rest-btn.warn     { background: color-mix(in srgb, var(--deload) 10%, transparent); }
+.rest-btn.warn .rest-text { color: var(--deload); animation: blink .7s ease-in-out infinite; }
 .rest-btn.over { background: color-mix(in srgb, var(--day-color) 16%, transparent); }
 .rest-btn.over .rest-text { color: var(--text); }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
@@ -277,25 +227,23 @@ body::after {
 .ef-row  { display: flex; gap: 7px; margin-bottom: 7px; }
 .ef-col  { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .ef-col.x2 { flex: 2; }
-.ef-lbl  { font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--text-sub); }
+.ef-lbl  { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
 .ef-inp  {
   background: var(--bg); border: 1px solid var(--border-md); border-radius: 7px;
-  padding: 7px 9px; color: var(--text); font-family: 'Outfit', sans-serif;
-  font-size: 13px; outline: none; transition: border-color .15s; width: 100%;
+  padding: 7px 9px; color: var(--text); font-family: var(--body);
+  font-size: 15px; outline: none; transition: border-color .15s; width: 100%;
 }
-.ef-inp.mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+.ef-inp.mono { font-family: var(--body); font-size: 14px; }
 .ef-inp:focus { border-color: var(--day-color); }
 .ef-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; }
 .btn-del  {
-  background: none; border: 1px solid rgba(200,85,42,.3); color: var(--rust);
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .1em;
-  text-transform: uppercase; padding: 7px 12px; border-radius: 6px; cursor: pointer;
-  transition: background .15s;
+  background: none; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger);
+  font-size: 15px; font-weight: 600; padding: 10px 14px; border-radius: 8px; cursor: pointer;
 }
-.btn-del:active  { background: rgba(200,85,42,.1); }
+.btn-del:active  { background: color-mix(in srgb, var(--deload) 10%, transparent); }
 .btn-save {
-  background: var(--day-color); border: none; color: #0D0C0A;
-  font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600;
+  background: var(--day-color); border: none; color: var(--ink);
+  font-family: var(--body); font-size: 15px; font-weight: 600;
   padding: 7px 20px; border-radius: 6px; cursor: pointer; transition: opacity .15s;
 }
 .btn-save:active { opacity: .8; }
@@ -305,17 +253,17 @@ body::after {
   border: 1px solid var(--day-color); border-radius: 13px; padding: 20px 18px; text-align: center;
   background: color-mix(in srgb, var(--day-color) 6%, transparent);
 }
-.complete-title { font-family: 'Bebas Neue', cursive; font-size: 28px; color: var(--day-color); letter-spacing: .05em; }
-.complete-sub   { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-sub); letter-spacing: .1em; text-transform: uppercase; margin-top: 5px; }
+.complete-title { font-family: var(--display); font-weight: 700; font-size: 28px; color: var(--day-color); }
+.complete-sub   { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 5px; }
 
 /* ── REST DAY ────────────────────────────────────── */
 .rest-hero { text-align: center; padding: 24px 16px 10px; }
 .rest-hero-icon { font-size: 36px; margin-bottom: 8px; }
 .rest-title {
-  font-family: 'Bebas Neue', cursive; font-size: 46px;
-  color: var(--muted-day); letter-spacing: .04em;
+  font-family: var(--display); font-weight: 700; font-size: 46px;
+  color: var(--text);
 }
-.rest-sub { font-size: 13px; color: var(--text-sub); margin-top: 4px; letter-spacing: .04em; }
+.rest-sub { font-size: 15px; color: var(--text-sub); margin-top: 4px; }
 
 /* recovery checklist */
 .rec-card {
@@ -323,15 +271,15 @@ body::after {
   display: flex; align-items: center; padding: 13px 14px; gap: 12px;
   cursor: pointer; transition: border-color .2s;
 }
-.rec-card.done { border-color: color-mix(in srgb, var(--gold) 35%, transparent); opacity: .65; }
+.rec-card.done { border-color: color-mix(in srgb, var(--accent) 35%, transparent); opacity: .65; }
 .rec-check {
   width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border-md);
   flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 12px; transition: all .2s; color: transparent;
+  font-size: 14px; transition: all .2s; color: transparent;
 }
-.rec-card.done .rec-check { background: #2E6B45; border-color: #2E6B45; color: #fff; }
-.rec-name { font-size: 14px; font-weight: 500; }
-.rec-dur  { font-family: 'DM Mono', monospace; font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+.rec-card.done .rec-check { background: #0B7A48; border-color: #0B7A48; color: #fff; }
+.rec-name { font-size: 16px; font-weight: 500; }
+.rec-dur  { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 2px; }
 
 /* rest tip cards (informational) */
 .tip-card {
@@ -339,20 +287,19 @@ body::after {
   border-radius: 12px; padding: 14px 15px;
 }
 .tip-label {
-  font-family: 'DM Mono', monospace; font-size: 9px;
-  letter-spacing: .2em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   margin-bottom: 6px; color: var(--text-sub);
 }
-.tip-label.gold  { color: var(--gold); }
-.tip-label.rust  { color: var(--rust); }
-.tip-body { font-size: 13.5px; line-height: 1.5; color: var(--text-sub); }
+.tip-label.gold  { color: var(--accent); }
+.tip-label.rust  { color: var(--deload); }
+.tip-body { font-size: 15px; line-height: 1.5; color: var(--text-sub); }
 .tip-body strong { color: var(--text); font-weight: 600; }
 
 /* ── FAB ─────────────────────────────────────────── */
 .fab-wrap { position: fixed; bottom: calc(84px + var(--safe-b)); left: 17px; z-index: 200; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
 .fab {
   width: 52px; height: 52px; border-radius: 50%; background: var(--day-color); border: none;
-  color: #0D0C0A; font-size: 24px; display: flex; align-items: center; justify-content: center;
+  color: var(--ink); font-size: 24px; display: flex; align-items: center; justify-content: center;
   cursor: pointer; box-shadow: 0 4px 22px color-mix(in srgb, var(--day-color) 30%, transparent);
   transition: transform .15s, box-shadow .15s;
 }
@@ -367,22 +314,22 @@ body::after {
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 300; display: none; align-items: flex-end; justify-content: center; }
 .overlay.open { display: flex; }
 .sheet {
-  background: #161411; border: 1px solid var(--border-md); border-bottom: none;
+  background: var(--bg-card); border: 1px solid var(--border-md); border-bottom: none;
   border-radius: 18px 18px 0 0; padding: 20px 18px calc(18px + var(--safe-b));
   width: 100%; max-width: 520px; animation: sheetUp .22s ease;
 }
 @keyframes sheetUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
-.sheet-title { font-family: 'Bebas Neue', cursive; font-size: 23px; color: var(--day-color); letter-spacing: .05em; margin-bottom: 14px; }
+.sheet-title { font-family: var(--display); font-weight: 700; font-size: 23px; color: var(--day-color); margin-bottom: 14px; }
 .sheet-actions { display: flex; gap: 8px; margin-top: 13px; }
-.btn-cancel  { flex:1; background:none; border:1px solid var(--border-md); color:var(--text-sub); font-family:'Outfit',sans-serif; font-size:14px; padding:10px; border-radius:8px; cursor:pointer; }
-.btn-confirm { flex:2; background:var(--day-color); border:none; color:#0D0C0A; font-family:'Outfit',sans-serif; font-size:14px; font-weight:600; padding:10px; border-radius:8px; cursor:pointer; }
+.btn-cancel  { flex:1; background:none; border:1px solid var(--border-md); color:var(--text-sub); font-family:var(--body); font-size:16px; padding:10px; border-radius:8px; cursor:pointer; }
+.btn-confirm { flex:2; background:var(--day-color); border:none; color:var(--ink); font-family:var(--body); font-size:16px; font-weight:600; padding:10px; border-radius:8px; cursor:pointer; }
 
 /* ── DIALOG ──────────────────────────────────────── */
 .dialog-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 400; display: none; align-items: center; justify-content: center; }
 .dialog-wrap.open { display: flex; }
-.dialog { background: #171512; border: 1px solid var(--border-md); border-radius: 14px; padding: 24px 20px; width: calc(100% - 48px); max-width: 300px; text-align: center; }
-.dialog-title { font-family:'Bebas Neue',cursive; font-size:22px; letter-spacing:.04em; margin-bottom:7px; }
-.dialog-sub   { font-size:13px; color:var(--text-sub); margin-bottom:20px; }
+.dialog { background: var(--bg-card); border: 1px solid var(--border-md); border-radius: 14px; padding: 24px 20px; width: calc(100% - 48px); max-width: 300px; text-align: center; }
+.dialog-title { font-family:var(--display); font-weight: 700; font-size:22px; margin-bottom:7px; }
+.dialog-sub   { font-size:15px; color:var(--text-sub); margin-bottom:20px; }
 .dialog-btns  { display:flex; gap:8px; }
 
 /* ── BOTTOM NAV ──────────────────────────────────── */
@@ -399,8 +346,7 @@ body::after {
 .nav-tab:active { background: var(--border); }
 .tab-icon  { font-size: 19px; line-height: 1; }
 .tab-label {
-  font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .18em;
-  text-transform: uppercase; color: var(--text-sub); transition: color .2s;
+  font-family: var(--body); font-size: 13px; color: var(--text-sub); transition: color .2s;
 }
 .nav-tab.active .tab-label { color: var(--day-color); }
 .nav-tab.active .tab-icon  { filter: none; }
@@ -410,8 +356,7 @@ body::after {
   position: fixed; top: 0; left: 0; right: 0; z-index: 999;
   display: flex; align-items: center; justify-content: center; gap: 7px;
   padding: calc(var(--safe-t) + 6px) 16px 8px;
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .14em;
-  text-transform: uppercase; pointer-events: none;
+  font-family: var(--body); font-size: 13px; pointer-events: none;
   transition: opacity .4s, transform .4s;
   opacity: 0; transform: translateY(-100%);
 }
@@ -428,32 +373,32 @@ body::after {
   border-radius: 14px; padding: 16px; margin-bottom: 16px;
 }
 .gist-setup-title {
-  font-family: 'Bebas Neue', cursive; font-size: 22px; letter-spacing: .06em;
+  font-family: var(--display); font-weight: 700; font-size: 22px;
   color: var(--text); margin-bottom: 6px;
 }
 .gist-setup-sub {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .13em;
-  color: var(--text-sub); margin-bottom: 12px; text-transform: uppercase; line-height: 1.7;
+  font-family: var(--body); font-size: 13px;
+  color: var(--text-sub); margin-bottom: 12px; line-height: 1.7;
 }
 .gist-inp {
   width: 100%; background: var(--bg-inner); border: 1px solid var(--border-md);
-  border-radius: 8px; padding: 10px 12px; font-family: 'DM Mono', monospace;
-  font-size: 11px; color: var(--text); outline: none; letter-spacing: .06em;
+  border-radius: 8px; padding: 10px 12px; font-family: var(--body);
+  font-size: 13px; color: var(--text); outline: none;
   margin-bottom: 8px; box-sizing: border-box;
 }
 .gist-inp:focus { border-color: var(--day-color); }
 .gist-inp::placeholder { color: var(--text-dim); }
 .gist-btn-row { display: flex; gap: 8px; }
 .gist-save-btn {
-  flex: 1; background: var(--day-color); color: #111; border: none;
-  border-radius: 8px; padding: 11px; font-family: 'Bebas Neue', cursive;
-  font-size: 17px; letter-spacing: .08em; cursor: pointer;
+  flex: 1; background: var(--day-color); color: var(--ink); border: none;
+  border-radius: 8px; padding: 11px; font-family: var(--display); font-weight: 700;
+  font-size: 17px; cursor: pointer;
 }
 .gist-save-btn:active { opacity: .8; }
 .gist-restore-btn {
   flex: 1; background: none; color: var(--text-sub); border: 1px solid var(--border-md);
-  border-radius: 8px; padding: 11px; font-family: 'Bebas Neue', cursive;
-  font-size: 17px; letter-spacing: .08em; cursor: pointer;
+  border-radius: 8px; padding: 11px; font-family: var(--display); font-weight: 700;
+  font-size: 17px; cursor: pointer;
 }
 .gist-restore-btn:active { border-color: var(--day-color); color: var(--day-color); }
 .gist-status-row {
@@ -463,17 +408,17 @@ body::after {
 }
 .gist-status-info { display: flex; flex-direction: column; gap: 3px; }
 .gist-status-label {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .15em;
-  color: var(--text-dim); text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
+  color: var(--text-dim);
 }
 .gist-status-val {
-  font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: .08em; color: var(--text);
+  font-family: var(--body); font-size: 13px; color: var(--text);
 }
 .gist-action-btns { display: flex; gap: 6px; }
 .gist-sm-btn {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .12em;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-dim); background: none; border: 1px solid var(--border);
-  border-radius: 6px; padding: 6px 10px; cursor: pointer; text-transform: uppercase;
+  border-radius: 6px; padding: 6px 10px; cursor: pointer;
 }
 .gist-sm-btn:active { border-color: var(--day-color); color: var(--day-color); }
 
@@ -483,24 +428,22 @@ body::after {
 
 .hist-header { margin-bottom: 16px; }
 .hist-title {
-  font-family: 'Bebas Neue', cursive; font-size: 42px;
-  color: var(--text); letter-spacing: .04em; line-height: 1;
+  font-family: var(--display); font-weight: 700; font-size: 42px;
+  color: var(--text); line-height: 1;
 }
 .hist-sub {
-  font-family: 'DM Mono', monospace; font-size: 10px;
-  letter-spacing: .15em; color: var(--text-sub); margin-top: 4px;
+  font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 4px;
 }
 
 .hist-empty {
   text-align: center; padding: 60px 20px;
-  font-size: 14px; color: var(--text-sub); line-height: 1.6;
+  font-size: 16px; color: var(--text-sub); line-height: 1.6;
 }
 .hist-empty-icon { font-size: 36px; margin-bottom: 12px; }
 
 .hist-day-group { margin-bottom: 20px; }
 .hist-month-label {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em;
-  text-transform: uppercase; color: var(--text-sub);
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
   padding: 0 2px 8px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
 }
 
@@ -513,23 +456,21 @@ body::after {
 .hist-card-top { display: flex; align-items: center; gap: 10px; }
 .hist-date-col { flex: 1; }
 .hist-date {
-  font-family: 'Bebas Neue', cursive; font-size: 20px;
-  color: var(--text); letter-spacing: .04em; line-height: 1;
+  font-family: var(--display); font-weight: 700; font-size: 20px;
+  color: var(--text); line-height: 1;
 }
 .hist-weekday {
-  font-family: 'DM Mono', monospace; font-size: 9px;
-  letter-spacing: .15em; color: var(--text-sub); margin-top: 2px;
+  font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 2px;
 }
 .hist-badge {
-  font-family: 'DM Mono', monospace; font-size: 8.5px;
-  letter-spacing: .12em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   padding: 3px 8px; border-radius: 3px; flex-shrink: 0;
 }
 .hist-progress-col { text-align: right; flex-shrink: 0; }
 .hist-fraction {
-  font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text-sub);
+  font-family: var(--body); font-size: 15px; color: var(--text-sub);
 }
-.hist-fraction.full { color: var(--gold); }
+.hist-fraction.full { color: var(--accent); }
 .hist-bar-wrap { width: 52px; height: 3px; background: var(--border-md); border-radius: 2px; margin-top: 5px; margin-left: auto; }
 .hist-bar-fill { height: 100%; border-radius: 2px; background: var(--day-color); transition: width .3s; }
 
@@ -540,10 +481,10 @@ body::after {
   padding: 5px 0; border-bottom: 1px solid var(--border);
 }
 .hist-ex-row:last-child { border-bottom: none; }
-.hist-ex-name { font-size: 13px; font-weight: 500; color: var(--text); }
-.hist-ex-sets { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-sub); }
-.hist-ex-sets.full { color: var(--gold); }
-.hist-ex-wt { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-sub); margin-left: 8px; }
+.hist-ex-name { font-size: 15px; font-weight: 500; color: var(--text); }
+.hist-ex-sets { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
+.hist-ex-sets.full { color: var(--accent); }
+.hist-ex-wt { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-left: 8px; }
 
 /* history editing */
 .hist-card-actions {
@@ -551,27 +492,26 @@ body::after {
   border-top: 1px solid var(--border);
 }
 .hist-action-btn {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .12em;
-  text-transform: uppercase; padding: 6px 11px; border-radius: 6px;
+  font-family: var(--body); font-size: 13px; padding: 6px 11px; border-radius: 6px;
   border: 1px solid var(--border); background: none; color: var(--text-sub);
   cursor: pointer;
 }
 .hist-action-btn:active { border-color: var(--day-color); color: var(--day-color); }
-.hist-action-btn.danger:active { border-color: #e05; color: #e05; }
+.hist-action-btn.danger:active { border-color: var(--danger); color: var(--danger); }
 .hist-ex-row { position: relative; }
 .hist-ex-del {
-  background: none; border: none; color: var(--text-dim); font-size: 14px;
+  background: none; border: none; color: var(--text-dim); font-size: 16px;
   padding: 4px 6px; cursor: pointer; border-radius: 4px; line-height: 1;
   flex-shrink: 0;
 }
-.hist-ex-del:active { color: #e05; }
+.hist-ex-del:active { color: var(--danger); }
 .hist-ex-inp {
-  font-family: 'DM Mono', monospace; font-size: 11px; background: var(--bg-inner);
+  font-family: var(--body); font-size: 13px; background: var(--bg-inner);
   border: 1px solid var(--day-color); border-radius: 4px; color: var(--text);
   padding: 2px 6px; width: 60px; outline: none;
 }
 .hist-ex-sets-inp {
-  font-family: 'DM Mono', monospace; font-size: 11px; background: var(--bg-inner);
+  font-family: var(--body); font-size: 13px; background: var(--bg-inner);
   border: 1px solid var(--day-color); border-radius: 4px; color: var(--text);
   padding: 2px 6px; width: 36px; outline: none; text-align: center;
 }
@@ -579,13 +519,13 @@ body::after {
   display: flex; gap: 6px; align-items: center; padding-top: 8px; flex-wrap: wrap;
 }
 .hist-add-ex-inp {
-  flex: 1; min-width: 0; font-family: 'Outfit', sans-serif; font-size: 12px;
+  flex: 1; min-width: 0; font-family: var(--body); font-size: 14px;
   background: var(--bg-inner); border: 1px solid var(--border-md);
   border-radius: 6px; color: var(--text); padding: 6px 10px; outline: none;
 }
 .hist-add-ex-inp:focus { border-color: var(--day-color); }
 .hist-add-btn {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .1em;
+  font-family: var(--body); font-size: 13px;
   padding: 6px 12px; border-radius: 6px; border: 1px solid var(--day-color);
   background: none; color: var(--day-color); cursor: pointer; white-space: nowrap;
 }
@@ -596,8 +536,8 @@ body::after {
   flex: 1; background: var(--bg-card); border: 1px solid var(--border);
   border-radius: 10px; padding: 12px 10px; text-align: center;
 }
-.stat-num  { font-family: 'Bebas Neue', cursive; font-size: 28px; color: var(--day-color); letter-spacing: .04em; line-height: 1; }
-.stat-lbl  { font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--text-sub); margin-top: 3px; }
+.stat-num  { font-family: var(--display); font-weight: 700; font-size: 28px; color: var(--day-color); line-height: 1; }
+.stat-lbl  { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 3px; }
 
 /* ── CARD POP ────────────────────────────────────── */
 @keyframes cardPop { 0%{transform:scale(1)} 45%{transform:scale(1.025)} 100%{transform:scale(1)} }
@@ -618,32 +558,28 @@ body::after {
 }
 .overload-hdr-left { display: flex; align-items: center; gap: 8px; }
 .overload-pill {
-  font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: .18em;
-  text-transform: uppercase; color: var(--day-color);
+  font-family: var(--body); font-size: 13px; color: var(--day-color);
   background: color-mix(in srgb, var(--day-color) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--day-color) 22%, transparent);
   padding: 2px 7px; border-radius: 3px;
 }
 .overload-hdr-title {
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--text-sub);
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
 }
-.overload-chevron { font-size: 9px; color: var(--text-dim); transition: transform .22s; }
+.overload-chevron { font-size: 13px; color: var(--text-dim); transition: transform .22s; }
 .overload-card.open .overload-chevron { transform: rotate(180deg); }
 .overload-body { display: none; border-top: 1px solid var(--border); padding: 12px 14px 8px; }
 .overload-card.open .overload-body { display: block; }
 .overload-rule { padding: 7px 0; border-bottom: 1px solid var(--border); }
 .overload-rule:last-child { border-bottom: none; }
 .overload-rule-title {
-  font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .18em;
-  text-transform: uppercase; color: var(--day-color); margin-bottom: 4px;
+  font-family: var(--body); font-size: 13px; color: var(--day-color); margin-bottom: 4px;
 }
-.overload-rule-body { font-size: 12.5px; line-height: 1.5; color: var(--text-sub); }
+.overload-rule-body { font-size: 14px; line-height: 1.5; color: var(--text-sub); }
 .overload-calc-btn {
   width: 100%; margin-top: 10px; padding: 9px; border: 1px solid var(--border-md);
   background: none; border-radius: 7px; color: var(--text-sub);
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .14em;
-  text-transform: uppercase; cursor: pointer; transition: border-color .2s, color .2s;
+  font-family: var(--body); font-size: 13px; cursor: pointer; transition: border-color .2s, color .2s;
   display: flex; align-items: center; justify-content: center; gap: 6px;
 }
 .overload-calc-btn:active { border-color: var(--day-color); color: var(--day-color); }
@@ -662,24 +598,24 @@ body::after {
   justify-content: center; padding: 32px 24px; gap: 20px;
 }
 .coach-setup-title {
-  font-family: 'Bebas Neue', cursive; font-size: 48px;
-  color: var(--text); letter-spacing: .06em; text-align: center; line-height: 1;
+  font-family: var(--display); font-weight: 700; font-size: 48px;
+  color: var(--text); text-align: center; line-height: 1;
 }
 .coach-setup-sub {
-  font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .15em;
-  color: var(--text-sub); text-align: center; line-height: 1.7; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
+  color: var(--text-sub); text-align: center; line-height: 1.7;
 }
 .coach-key-inp {
   width: 100%; background: var(--bg-inner); border: 1px solid var(--border-md);
-  border-radius: 10px; padding: 13px 14px; font-family: 'DM Mono', monospace;
-  font-size: 12px; color: var(--text); outline: none; letter-spacing: .06em;
+  border-radius: 10px; padding: 13px 14px; font-family: var(--body);
+  font-size: 14px; color: var(--text); outline: none;
 }
 .coach-key-inp:focus { border-color: var(--day-color); }
 .coach-key-inp::placeholder { color: var(--text-dim); }
 .coach-save-btn {
-  width: 100%; background: var(--day-color); color: #111; border: none;
-  border-radius: 10px; padding: 14px; font-family: 'Bebas Neue', cursive;
-  font-size: 20px; letter-spacing: .1em; cursor: pointer;
+  width: 100%; background: var(--day-color); color: var(--ink); border: none;
+  border-radius: 10px; padding: 14px; font-family: var(--display); font-weight: 700;
+  font-size: 20px; cursor: pointer;
 }
 .coach-save-btn:active { opacity: .8; }
 
@@ -689,13 +625,13 @@ body::after {
   display: flex; align-items: flex-end; justify-content: space-between;
 }
 .coach-title {
-  font-family: 'Bebas Neue', cursive; font-size: 36px;
-  color: var(--text); letter-spacing: .06em; line-height: 1;
+  font-family: var(--display); font-weight: 700; font-size: 36px;
+  color: var(--text); line-height: 1;
 }
 .coach-clear-btn {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .14em;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-dim); background: none; border: 1px solid var(--border);
-  border-radius: 6px; padding: 5px 10px; cursor: pointer; text-transform: uppercase;
+  border-radius: 6px; padding: 5px 10px; cursor: pointer;
 }
 .coach-clear-btn:active { border-color: var(--day-color); color: var(--day-color); }
 
@@ -710,19 +646,19 @@ body::after {
 .coach-msg.ai   { align-self: flex-start; align-items: flex-start; }
 .coach-bubble {
   padding: 11px 14px; border-radius: 14px; line-height: 1.55;
-  font-family: 'Outfit', sans-serif; font-size: 14px;
+  font-family: var(--body); font-size: 16px;
   white-space: pre-wrap; overflow-wrap: anywhere;   /* keep the reply's line breaks; long links wrap */
 }
 .coach-msg.user .coach-bubble {
-  background: var(--day-color); color: #111; border-bottom-right-radius: 4px;
+  background: var(--day-color); color: var(--ink); border-bottom-right-radius: 4px;
 }
 .coach-msg.ai .coach-bubble {
   background: var(--bg-card); border: 1px solid var(--border-md);
   color: var(--text); border-bottom-left-radius: 4px;
 }
 .coach-bubble-label {
-  font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: .14em;
-  color: var(--text-dim); text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
+  color: var(--text-dim);
 }
 .coach-typing {
   display: flex; gap: 5px; align-items: center; padding: 12px 14px;
@@ -746,15 +682,15 @@ body::after {
 }
 .coach-inp {
   flex: 1; background: var(--bg-inner); border: 1px solid var(--border-md);
-  border-radius: 22px; padding: 11px 16px; font-family: 'Outfit', sans-serif;
-  font-size: 14px; color: var(--text); outline: none; resize: none;
+  border-radius: 22px; padding: 11px 16px; font-family: var(--body);
+  font-size: 16px; color: var(--text); outline: none; resize: none;
   max-height: 100px; line-height: 1.4;
 }
 .coach-inp:focus { border-color: var(--day-color); }
 .coach-inp::placeholder { color: var(--text-dim); }
 .coach-send-btn {
   width: 42px; height: 42px; border-radius: 50%; border: none;
-  background: var(--day-color); color: #111; font-size: 18px;
+  background: var(--day-color); color: var(--ink); font-size: 18px;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; align-self: flex-end;
 }
@@ -767,25 +703,25 @@ body::after {
 }
 .coach-empty-icon { font-size: 44px; }
 .coach-empty-text {
-  font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .15em;
-  color: var(--text-dim); text-align: center; text-transform: uppercase; line-height: 1.8;
+  font-family: var(--body); font-size: 13px;
+  color: var(--text-dim); text-align: center; line-height: 1.8;
 }
 .coach-suggestions {
   display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px;
 }
 .coach-sug-btn {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .1em;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-sub); background: var(--bg-card); border: 1px solid var(--border-md);
-  border-radius: 20px; padding: 7px 12px; cursor: pointer; text-transform: uppercase;
+  border-radius: 20px; padding: 7px 12px; cursor: pointer;
 }
 .coach-sug-btn:active { border-color: var(--day-color); color: var(--day-color); }
 
 /* sessions list */
 .coach-list { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; }
 .coach-new-btn {
-  width: 100%; background: var(--day-color); color: #111; border: none;
-  border-radius: 10px; padding: 14px; font-family: 'Bebas Neue', cursive;
-  font-size: 20px; letter-spacing: .1em; cursor: pointer; margin-bottom: 20px; flex-shrink: 0;
+  width: 100%; background: var(--day-color); color: var(--ink); border: none;
+  border-radius: 10px; padding: 14px; font-family: var(--display); font-weight: 700;
+  font-size: 20px; cursor: pointer; margin-bottom: 20px; flex-shrink: 0;
 }
 .coach-new-btn:active { opacity: .8; }
 .coach-session-item {
@@ -795,15 +731,15 @@ body::after {
 .coach-session-item:first-of-type { border-top: 1px solid var(--border); }
 .coach-session-info { flex: 1; min-width: 0; }
 .coach-session-date {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .12em;
-  color: var(--text-dim); text-transform: uppercase; margin-bottom: 3px;
+  font-family: var(--body); font-size: 13px;
+  color: var(--text-dim); margin-bottom: 3px;
 }
 .coach-session-preview {
-  font-family: 'Outfit', sans-serif; font-size: 14px; color: var(--text-sub);
+  font-family: var(--body); font-size: 16px; color: var(--text-sub);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .coach-session-del {
-  background: none; border: none; color: var(--text-dim); font-size: 14px;
+  background: none; border: none; color: var(--text-dim); font-size: 16px;
   cursor: pointer; padding: 6px 4px; flex-shrink: 0; line-height: 1;
 }
 .coach-session-del:active { color: var(--text); }
@@ -812,9 +748,9 @@ body::after {
   justify-content: center; gap: 10px; padding: 32px;
 }
 .coach-back-btn {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .14em;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-dim); background: none; border: 1px solid var(--border);
-  border-radius: 6px; padding: 5px 10px; cursor: pointer; text-transform: uppercase;
+  border-radius: 6px; padding: 5px 10px; cursor: pointer;
 }
 .coach-back-btn:active { border-color: var(--day-color); color: var(--day-color); }
 
@@ -822,49 +758,47 @@ body::after {
 #mealView { flex: 1; padding: calc(var(--safe-t) + 16px) 14px 20px; display: none; flex-direction: column; gap: 0; overflow-y: auto; }
 #mealView.show { display: flex; }
 .meal-header { margin-bottom: 14px; flex-shrink: 0; }
-.meal-title { font-family: 'Bebas Neue', cursive; font-size: 42px; color: var(--text); letter-spacing: .04em; line-height: 1; }
-.meal-sub { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .15em; color: var(--text-sub); margin-top: 4px; }
+.meal-title { font-family: var(--display); font-weight: 700; font-size: 42px; color: var(--text); line-height: 1; }
+.meal-sub { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 4px; }
 .meal-toggle {
   display: flex; gap: 3px; background: var(--bg-inner); border: 1px solid var(--border);
   border-radius: 9px; padding: 3px; margin-bottom: 14px; width: fit-content; flex-shrink: 0;
 }
 .meal-toggle-btn {
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .12em;
-  text-transform: uppercase; padding: 6px 14px; border-radius: 6px; border: none;
+  font-family: var(--body); font-size: 13px; padding: 6px 14px; border-radius: 6px; border: none;
   background: none; color: var(--text-sub); cursor: pointer; transition: all .2s;
 }
 .meal-toggle-btn.active { background: var(--bg-card); color: var(--text); border: 1px solid var(--border-md); }
 .macro-chips { display: flex; gap: 6px; margin-bottom: 14px; flex-shrink: 0; }
 .macro-chip { flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 9px 6px; text-align: center; }
-.macro-val { font-family: 'Bebas Neue', cursive; font-size: 20px; color: var(--day-color); letter-spacing: .02em; line-height: 1; display: block; }
-.macro-lbl { font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-sub); margin-top: 2px; display: block; }
+.macro-val { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--day-color); line-height: 1; display: block; }
+.macro-lbl { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 2px; display: block; }
 .meal-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 9px; }
 .meal-card-hdr {
   display: flex; align-items: center; justify-content: space-between;
   padding: 11px 14px 10px; border-bottom: 1px solid var(--border);
 }
-.meal-card-name { font-family: 'Bebas Neue', cursive; font-size: 17px; letter-spacing: .06em; color: var(--text); }
-.meal-card-meta { font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--text-sub); text-align: right; line-height: 1.5; }
+.meal-card-name { font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--text); }
+.meal-card-meta { font-family: var(--body); font-size: 13px; color: var(--text-sub); text-align: right; line-height: 1.5; }
 .meal-card-meta .accent { color: var(--day-color); }
 .meal-item { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border); }
 .meal-item:last-child { border-bottom: none; }
-.meal-item-name { font-size: 13px; color: var(--text); flex: 1; }
-.meal-item-qty { font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--text-sub); white-space: nowrap; flex-shrink: 0; }
+.meal-item-name { font-size: 15px; color: var(--text); flex: 1; }
+.meal-item-qty { font-family: var(--body); font-size: 13px; color: var(--text-sub); white-space: nowrap; flex-shrink: 0; }
 
 .meal-gap {
-  background: color-mix(in srgb, var(--gold) 5%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
   border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
 }
-.meal-gap-hd { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
-.meal-gap-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: var(--text); }
-.meal-gap-val { font-family: 'DM Mono', monospace; font-size: 10.5px; color: var(--text-sub); text-align: right; font-variant-numeric: tabular-nums; }
-.meal-gap-tip { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+.meal-gap-hd { font-family: var(--body); font-size: 13px; color: var(--accent); }
+.meal-gap-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; color: var(--text); }
+.meal-gap-val { font-family: var(--body); font-size: 13px; color: var(--text-sub); text-align: right; font-variant-numeric: tabular-nums; }
+.meal-gap-tip { font-size: 14px; color: var(--text-sub); line-height: 1.5; }
 
 /* ── GROCERY LIST ────────────────────────────────── */
 .grocery-section { margin-bottom: 16px; }
 .grocery-sec-label {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em;
-  text-transform: uppercase; color: var(--text-sub);
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
   padding: 0 2px 8px; border-bottom: 1px solid var(--border); margin-bottom: 8px;
 }
 .grocery-item {
@@ -876,138 +810,137 @@ body::after {
 .grocery-chk {
   width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid var(--border-md);
   flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 10px; transition: all .2s; color: transparent;
+  font-size: 13px; transition: all .2s; color: transparent;
 }
-.grocery-item.checked .grocery-chk { background: #2E6B45; border-color: #2E6B45; color: #fff; }
-.grocery-item-name { font-size: 13.5px; color: var(--text); flex: 1; }
-.grocery-item-qty { font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--text-sub); }
+.grocery-item.checked .grocery-chk { background: #0B7A48; border-color: #0B7A48; color: #fff; }
+.grocery-item-name { font-size: 15px; color: var(--text); flex: 1; }
+.grocery-item-qty { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
 .grocery-clear-btn {
   width: 100%; margin-top: 4px; padding: 10px; border: 1px solid var(--border);
   background: none; border-radius: 8px; color: var(--text-sub);
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .14em;
-  text-transform: uppercase; cursor: pointer;
+  font-family: var(--body); font-size: 13px; cursor: pointer;
 }
 
 /* ── DATE FIX ────────────────────────────────────── */
 .datefix {
-  background: color-mix(in srgb, var(--gold) 6%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: 12px; padding: 13px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;
 }
-.datefix-hd { font-size: 14.5px; font-weight: 600; color: var(--text); }
-.datefix-sub { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+.datefix-hd { font-size: 16px; font-weight: 600; color: var(--text); }
+.datefix-sub { font-size: 14px; color: var(--text-sub); line-height: 1.5; }
 .datefix-row { display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-top: 1px solid var(--border); }
-.datefix-move { font-family: 'DM Mono', monospace; font-size: 11.5px; color: var(--text); }
-.datefix-what { font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .06em; color: var(--text-sub); }
+.datefix-move { font-family: var(--body); font-size: 14px; color: var(--text); }
+.datefix-what { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
 .datefix-btns { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
 .datefix-btns .gist-save-btn { width: auto; padding: 9px 18px; margin: 0; }
 .datefix-btns .in-link { padding: 0; }
 
 /* ── WHAT'S NEW ──────────────────────────────────── */
 .ver-btn {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .14em; color: var(--text-sub);
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
   background: none; border: 1px solid transparent; border-radius: 5px; padding: 3px 6px;
   margin-bottom: 2px; cursor: pointer;
 }
-.ver-btn.is-new { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 40%, transparent); }
+.ver-btn.is-new { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .nav-tab { position: relative; }
 .nav-tab.has-new::after {
   content: ''; position: absolute; top: 9px; left: calc(50% + 12px);
-  width: 7px; height: 7px; border-radius: 50%; background: var(--gold);
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
 }
 .notes-sheet { max-height: 86vh; display: flex; flex-direction: column; }
-.notes-sheet .sheet-title { color: var(--gold); }
+.notes-sheet .sheet-title { color: var(--accent); }
 #notesBody { overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding-right: 2px; }
 .rel { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .rel:last-child { border-bottom: none; }
 .rel-hd { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
-.rel-ver { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .12em; color: var(--text-sub); }
-.rel-name { font-family: 'Bebas Neue', cursive; font-size: 22px; letter-spacing: .05em; color: var(--text); line-height: 1; }
-.rel.is-current .rel-name { color: var(--gold); }
+.rel-ver { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
+.rel-name { font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--text); line-height: 1; }
+.rel.is-current .rel-name { color: var(--accent); }
 .rel-tag {
-  font-family: 'DM Mono', monospace; font-size: 7.5px; letter-spacing: .14em; text-transform: uppercase;
-  color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); border-radius: 3px; padding: 2px 5px;
+  font-family: var(--body); font-size: 13px;
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 3px; padding: 2px 5px;
 }
-.rel-date { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .1em; color: var(--text-sub); margin-top: 4px; text-transform: uppercase; }
-.rel-head { font-size: 14px; color: var(--text); font-weight: 500; margin: 8px 0 6px; }
+.rel-date { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+.rel-head { font-size: 16px; color: var(--text); font-weight: 500; margin: 8px 0 6px; }
 .rel-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.rel-list li { font-size: 13px; color: var(--text-sub); line-height: 1.5; padding-left: 13px; position: relative; }
-.rel-list li::before { content: '·'; position: absolute; left: 2px; color: var(--gold); }
+.rel-list li { font-size: 15px; color: var(--text-sub); line-height: 1.5; padding-left: 13px; position: relative; }
+.rel-list li::before { content: '·'; position: absolute; left: 2px; color: var(--accent); }
 
 /* ── REPS + NEXT ─────────────────────────────────── */
 .reps-row { display: flex; align-items: center; gap: 6px; padding: 8px 14px 0; flex-wrap: wrap; }
-.reps-lbl { font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-sub); margin-right: 2px; }
+.reps-lbl { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-right: 2px; }
 .reps-chip, .reps-input {
   width: 38px; height: 28px; border-radius: 7px; border: 1px solid var(--border-md); background: var(--bg-inner);
-  color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; text-align: center; cursor: pointer; padding: 0;
+  color: var(--text); font-family: var(--body); font-size: 14px; text-align: center; cursor: pointer; padding: 0;
 }
 .reps-chip.is-empty { color: var(--text-sub); border-style: dashed; }
 .reps-input { border-color: var(--day-color); outline: none; cursor: text; }
-.reps-hint { font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-sub); }
+.reps-hint { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
 .reps-chip.is-picking { border-color: var(--day-color); border-style: solid; color: var(--day-color); }
 /* one-tap reps: a row of big number buttons instead of the keyboard */
 .rep-pick { margin: 8px 14px 0; padding: 9px 10px 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--day-color) 35%, transparent); background: var(--bg-inner); }
 .rep-pick-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-.rep-pick-lbl { font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--day-color); }
-.rep-pick-last { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .06em; color: var(--text-sub); }
+.rep-pick-lbl { font-family: var(--body); font-size: 13px; color: var(--day-color); }
+.rep-pick-last { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
 .rep-pick-btns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .rep-pick-btn {
   height: 44px; border-radius: 9px; border: 1px solid var(--border-md); background: var(--bg-card); color: var(--text);
-  font-family: 'DM Mono', monospace; font-size: 16px; cursor: pointer; padding: 0;
+  font-family: var(--body); font-size: 17px; cursor: pointer; padding: 0;
 }
 .rep-pick-btn:active { border-color: var(--day-color); color: var(--day-color); }
 .rep-pick-btn.is-top { border-color: color-mix(in srgb, var(--day-color) 45%, transparent); }
-.rep-pick-btn.alt { font-size: 11px; letter-spacing: .08em; color: var(--text-sub); }
+.rep-pick-btn.alt { font-size: 13px; color: var(--text-sub); }
 /* undo, after anything that removes logged sets */
 .undo-bar {
   position: fixed; left: 84px; right: 14px; bottom: calc(84px + var(--safe-b)); z-index: 250;
   display: none; align-items: center; justify-content: space-between; gap: 10px;
   padding: 11px 12px 11px 14px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-md);
-  box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: 13px; color: var(--text);
+  box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: 15px; color: var(--text);
 }
 .undo-bar.show { display: flex; }
 .undo-btn {
-  flex-shrink: 0; background: none; border: 1px solid var(--gold); color: var(--gold); border-radius: 8px;
-  font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: .14em; padding: 7px 11px; cursor: pointer;
+  flex-shrink: 0; background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 8px;
+  font-family: var(--body); font-size: 13px; padding: 7px 11px; cursor: pointer;
 }
 .next-row {
   margin: 6px 14px 2px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-md); background: var(--bg-inner);
 }
 .next-row .plan-lbl { color: var(--text-sub); }
-.next-row.is-add { border-color: color-mix(in srgb, #6FAF7E 40%, transparent); background: color-mix(in srgb, #6FAF7E 7%, transparent); }
-.next-row.is-add .plan-lbl { color: #6FAF7E; }
+.next-row.is-add { border-color: color-mix(in srgb, #4FC98C 40%, transparent); background: color-mix(in srgb, #4FC98C 7%, transparent); }
+.next-row.is-add .plan-lbl { color: #4FC98C; }
 
 /* ── PLAN TARGET ON CARDS ────────────────────────── */
 .plan-row {
   margin: 8px 14px 2px; padding: 8px 10px; border-radius: 8px;   /* inset to match card content */
-  background: color-mix(in srgb, var(--gold) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 16%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .plan-row.is-deload {
-  background: color-mix(in srgb, var(--rust) 6%, transparent);
-  border-color: color-mix(in srgb, var(--rust) 22%, transparent);
+  background: color-mix(in srgb, var(--deload) 6%, transparent);
+  border-color: color-mix(in srgb, var(--deload) 22%, transparent);
 }
 .plan-top { display: flex; align-items: center; gap: 8px; }
-.plan-lbl { font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
-.plan-row.is-deload .plan-lbl { color: var(--rust); }
-.plan-val { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text); margin-left: auto; font-variant-numeric: tabular-nums; }
+.plan-lbl { font-family: var(--body); font-size: 13px; color: var(--accent); }
+.plan-row.is-deload .plan-lbl { color: var(--deload); }
+.plan-val { font-family: var(--body); font-size: 14px; color: var(--text); margin-left: auto; font-variant-numeric: tabular-nums; }
 .plan-use {
-  font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   background: none; border: 1px solid var(--border-md); color: var(--text-sub); border-radius: 5px;
   padding: 4px 8px; cursor: pointer;
 }
-.plan-use:active { border-color: var(--gold); color: var(--gold); }
-.plan-why { font-size: 11.5px; color: var(--text-sub); line-height: 1.45; margin-top: 3px; }
-.plan-note { font-size: 11.5px; color: var(--text-sub); line-height: 1.5; margin: -4px 0 12px; }
+.plan-use:active { border-color: var(--accent); color: var(--accent); }
+.plan-why { font-size: 14px; color: var(--text-sub); line-height: 1.45; margin-top: 3px; }
+.plan-note { font-size: 14px; color: var(--text-sub); line-height: 1.5; margin: -4px 0 12px; }
 
 /* ── INTAKE VIEW ─────────────────────────────────── */
-/* Semantic colors are fixed, not --day-color: on leg days the accent is rust,
-   which would make "over your limit" look identical to normal progress. */
-:root { --in-acc: #C9A84C; --in-over: #D9542C; --in-warn: #E3953A; --in-good: #6FAF7E; }
+/* Semantic colors are fixed, not --day-color: a green or yellow day would make
+   normal progress look like "good" or "nearly over". */
+:root { --in-acc: var(--accent); --in-over: #FF7A6B; --in-warn: #FFA640; --in-good: #4FC98C; }
 #intakeView { flex: 1; padding: calc(var(--safe-t) + 16px) 14px 24px; display: none; flex-direction: column; gap: 12px; }
 #intakeView.show { display: flex; }
 .in-hdr { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .in-gear {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-sub); background: none; border: 1px solid var(--border-md); border-radius: 6px;
   padding: 6px 10px; cursor: pointer; margin-bottom: 4px;
 }
@@ -1015,23 +948,22 @@ body::after {
 .in-date { display: flex; align-items: center; gap: 8px; }
 .in-date button {
   width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-md);
-  background: var(--bg-card); color: var(--text); font-size: 15px; line-height: 1; cursor: pointer;
+  background: var(--bg-card); color: var(--text); font-size: 17px; line-height: 1; cursor: pointer;
 }
 .in-date button:disabled { opacity: .25; cursor: default; }
 .in-date-lbl {
-  font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .15em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-sub); flex: 1; text-align: center;
 }
 .in-date-lbl b { color: var(--text); font-weight: 500; }
 
 .in-hero { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px 16px; }
 .in-hero-num {
-  font-family: 'Bebas Neue', cursive; font-size: 54px; line-height: .9; color: var(--text);
-  letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  font-family: var(--display); font-weight: 700; font-size: 54px; line-height: .9; color: var(--text); font-variant-numeric: tabular-nums;
 }
 .in-hero-num span { font-size: 24px; color: var(--text-sub); margin-left: 4px; }
 .in-hero-sub {
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-sub); margin: 7px 0 10px;
 }
 .in-hero-sub b { font-weight: 500; color: var(--in-acc); }
@@ -1046,22 +978,22 @@ body::after {
 .in-add { display: flex; gap: 6px; }
 .in-add-btn {
   flex: 1; padding: 11px 6px 10px; border-radius: 10px; border: 1px solid var(--border-md);
-  background: var(--bg-card); color: var(--text); font-family: 'Outfit', sans-serif; font-size: 12.5px;
+  background: var(--bg-card); color: var(--text); font-family: var(--body); font-size: 14px;
   font-weight: 500; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
   transition: transform .1s;
 }
 .in-add-btn .ico { font-size: 18px; line-height: 1; }
-.in-add-btn.primary { background: var(--in-acc); border-color: var(--in-acc); color: #0D0C0A; font-weight: 600; }
+.in-add-btn.primary { background: var(--in-acc); border-color: var(--in-acc); color: var(--ink); font-weight: 600; }
 .in-add-btn.locked { opacity: .45; }
 .in-add-btn:active { transform: scale(.97); }
 .in-note {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .1em; color: var(--text-sub);
-  line-height: 1.6; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
+  line-height: 1.6;
 }
 .in-recent { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -2px -14px 0; padding: 0 14px 2px; }
 .in-recent::-webkit-scrollbar { display: none; }
 .in-chip {
-  flex-shrink: 0; font-size: 12px; color: var(--text-sub); background: var(--bg-inner);
+  flex-shrink: 0; font-size: 14px; color: var(--text-sub); background: var(--bg-inner);
   border: 1px solid var(--border-md); border-radius: 16px; padding: 6px 11px; cursor: pointer;
   white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis;
 }
@@ -1078,21 +1010,21 @@ body::after {
   background: color-mix(in srgb, var(--in-warn) 6%, var(--bg-card));
   border-color: color-mix(in srgb, var(--in-warn) 32%, transparent);
 }
-.in-alert-hd { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--in-over); font-weight: 500; }
+.in-alert-hd { font-family: var(--body); font-size: 13px; color: var(--in-over); font-weight: 500; }
 .in-alert.avoid-only .in-alert-hd { color: var(--in-warn); }
-.in-alert-sub { font-size: 11.5px; color: var(--text-sub); margin-top: -6px; line-height: 1.45; }
+.in-alert-sub { font-size: 14px; color: var(--text-sub); margin-top: -6px; line-height: 1.45; }
 .in-over-row { display: flex; flex-direction: column; gap: 3px; }
-.in-over-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--text); font-weight: 500; }
-.in-over-amt { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--in-over); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.in-over-src { font-size: 12px; color: var(--text-sub); line-height: 1.45; }
+.in-over-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; color: var(--text); font-weight: 500; }
+.in-over-amt { font-family: var(--body); font-size: 13px; color: var(--in-over); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.in-over-src { font-size: 14px; color: var(--text-sub); line-height: 1.45; }
 .in-over-src b { color: var(--text); font-weight: 500; }
 /* Name on its own line: side-by-side, three chips squeezed the food name to "Doub…". */
 .in-avoid-row { display: flex; flex-direction: column; gap: 5px; }
-.in-avoid-name { font-size: 13.5px; color: var(--text); font-weight: 500; }
+.in-avoid-name { font-size: 15px; color: var(--text); font-weight: 500; }
 .in-avoid-row .in-flags { justify-content: flex-start; }
 .in-flags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 .in-flag {
-  font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   padding: 3px 6px; border-radius: 4px; white-space: nowrap; color: var(--in-warn);
   border: 1px solid color-mix(in srgb, var(--in-warn) 40%, transparent);
   background: color-mix(in srgb, var(--in-warn) 9%, transparent);
@@ -1102,23 +1034,23 @@ body::after {
   background: color-mix(in srgb, var(--in-over) 11%, transparent);
 }
 .in-ok {
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase;
+  font-family: var(--body); font-size: 13px;
   color: var(--in-good); background: color-mix(in srgb, var(--in-good) 7%, var(--bg-card));
   border: 1px solid color-mix(in srgb, var(--in-good) 25%, transparent); border-radius: 10px; padding: 10px 12px;
 }
 
 .in-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 11px; }
-.in-sec-lbl { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--text-sub); }
+.in-sec-lbl { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
 .in-row { display: flex; flex-direction: column; gap: 5px; }
 .in-row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.in-row-lbl { font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 6px; }
-.in-row-val { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.in-row-lbl { font-size: 15px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.in-row-val { font-family: var(--body); font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .in-row-val em { font-style: normal; color: var(--text-sub); }
-.in-tag { font-family: 'DM Mono', monospace; font-size: 7.5px; letter-spacing: .14em; text-transform: uppercase; padding: 2px 5px; border-radius: 3px; }
+.in-tag { font-family: var(--body); font-size: 13px; padding: 2px 5px; border-radius: 3px; }
 .state-over .in-tag { color: var(--in-over); border: 1px solid color-mix(in srgb, var(--in-over) 45%, transparent); }
 .state-warn .in-tag { color: var(--in-warn); border: 1px solid color-mix(in srgb, var(--in-warn) 45%, transparent); }
 .state-met  .in-tag { color: var(--in-good); border: 1px solid color-mix(in srgb, var(--in-good) 40%, transparent); }
-.in-info { font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--text-sub); letter-spacing: .05em; line-height: 1.6; }
+.in-info { font-family: var(--body); font-size: 13px; color: var(--text-sub); line-height: 1.6; }
 
 .in-log-hd { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
 .in-entry {
@@ -1129,16 +1061,15 @@ body::after {
 .in-entry:active { border-color: var(--border-md); }
 .in-entries { display: flex; flex-direction: column; gap: 6px; }
 .in-entry-main { flex: 1; min-width: 0; }
-.in-entry-name { font-size: 14px; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.in-entry-meta { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .05em; color: var(--text-sub); margin-top: 3px; line-height: 1.5; }
-.in-src { color: var(--in-acc); letter-spacing: .12em; }
+.in-entry-name { font-size: 16px; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-entry-meta { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 3px; line-height: 1.5; }
+.in-src { color: var(--in-acc); }
 .in-entry .in-flags { margin-top: 6px; justify-content: flex-start; }
 .in-entry-kcal { text-align: right; flex-shrink: 0; }
-.in-entry-kcal b { font-family: 'Bebas Neue', cursive; font-size: 23px; font-weight: 400; color: var(--text); line-height: 1; display: block; font-variant-numeric: tabular-nums; }
-.in-entry-kcal span { font-family: 'DM Mono', monospace; font-size: 8.5px; color: var(--text-sub); letter-spacing: .06em; }
+.in-entry-kcal b { font-family: var(--display); font-weight: 700; font-size: 23px; font-weight: 400; color: var(--text); line-height: 1; display: block; font-variant-numeric: tabular-nums; }
+.in-entry-kcal span { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
 .in-empty {
-  text-align: center; padding: 22px 16px; font-family: 'DM Mono', monospace; font-size: 9.5px;
-  letter-spacing: .14em; text-transform: uppercase; color: var(--text-sub); line-height: 1.8;
+  text-align: center; padding: 22px 16px; font-family: var(--body); font-size: 13px; color: var(--text-sub); line-height: 1.8;
   border: 1px dashed var(--border-md); border-radius: 12px; white-space: pre-line;
 }
 
@@ -1147,47 +1078,47 @@ body::after {
 .in-body-top { display: flex; align-items: flex-start; gap: 10px; }
 .in-body-top .in-gear { margin: 0; flex-shrink: 0; }
 .in-body-main { flex: 1; min-width: 0; }
-.in-body-head { font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.in-body-bf { font-weight: 400; color: var(--in-acc); font-size: 13px; }
-.in-body-sub { font-size: 12.5px; color: var(--text-sub); line-height: 1.45; margin-top: 3px; }
-.in-body-trend { font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .08em; color: var(--text-sub); margin-top: 5px; text-transform: uppercase; }
+.in-body-head { font-size: 17px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.in-body-bf { font-weight: 400; color: var(--in-acc); font-size: 15px; }
+.in-body-sub { font-size: 14px; color: var(--text-sub); line-height: 1.45; margin-top: 3px; }
+.in-body-trend { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-top: 5px; }
 .in-body .in-link { align-self: flex-start; padding-top: 6px; }
 .in-body-preview {
-  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--in-acc); line-height: 1.5;
+  font-family: var(--body); font-size: 13px; color: var(--in-acc); line-height: 1.5;
   margin-top: 14px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--in-acc) 30%, transparent);
   border-radius: 8px; background: color-mix(in srgb, var(--in-acc) 6%, transparent);
 }
 .in-seg-wrap { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
 .in-seg { display: flex; gap: 3px; background: var(--bg-inner); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
 .in-seg-btn {
-  flex: 1; font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+  flex: 1; font-family: var(--body); font-size: 13px;
   padding: 8px 4px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--text-sub); cursor: pointer;
 }
 .in-seg-btn.on { background: var(--bg-card); color: var(--text); border-color: var(--border-md); }
-.in-seg-note { font-size: 11.5px; color: var(--text-sub); line-height: 1.45; }
+.in-seg-note { font-size: 14px; color: var(--text-sub); line-height: 1.45; }
 .in-tgt-list { display: flex; flex-direction: column; gap: 12px; }
 .in-tgt-row { display: flex; flex-direction: column; gap: 4px; }
 .in-tgt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .in-tgt-head .ef-inp { width: 96px; text-align: right; flex-shrink: 0; }
-.in-tgt-why { font-size: 11.5px; color: var(--text-sub); line-height: 1.45; }
+.in-tgt-why { font-size: 14px; color: var(--text-sub); line-height: 1.45; }
 
-.in-calib { font-size: 12px; line-height: 1.5; color: var(--text-sub); border-radius: 8px; padding: 9px 11px; margin-top: 6px; }
+.in-calib { font-size: 14px; line-height: 1.5; color: var(--text-sub); border-radius: 8px; padding: 9px 11px; margin-top: 6px; }
 .in-calib.is-waiting { background: var(--bg-inner); border: 1px dashed var(--border-md); }
 .in-calib.is-ok { color: var(--in-good); background: color-mix(in srgb, var(--in-good) 7%, transparent); border: 1px solid color-mix(in srgb, var(--in-good) 25%, transparent); }
 .in-calib.is-suggest { background: color-mix(in srgb, var(--in-acc) 7%, transparent); border: 1px solid color-mix(in srgb, var(--in-acc) 35%, transparent); display: flex; flex-direction: column; gap: 6px; }
-.in-calib-head { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.in-calib-head { font-size: 15px; font-weight: 600; color: var(--text); }
 .in-calib-use {
-  align-self: flex-start; background: var(--in-acc); color: #0D0C0A; border: none; border-radius: 7px;
-  padding: 8px 14px; font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
+  align-self: flex-start; background: var(--in-acc); color: var(--ink); border: none; border-radius: 7px;
+  padding: 8px 14px; font-family: var(--body); font-size: 15px; font-weight: 600; cursor: pointer;
 }
-.in-tape { margin-top: 12px; padding: 11px 12px; border: 1px solid var(--border-md); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; background: #12100E; }
-.in-tape-head { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-sub); }
-.in-tape-est { font-size: 12.5px; color: var(--text); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; line-height: 1.4; }
+.in-tape { margin-top: 12px; padding: 11px 12px; border: 1px solid var(--border-md); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-inner); }
+.in-tape-head { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
+.in-tape-est { font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; line-height: 1.4; }
 .in-tape-est .in-seg-btn { flex: 0 0 auto; padding: 7px 12px; }
 
 .in-wi { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
 .in-wi-row { display: flex; align-items: center; gap: 8px; }
-.in-wi-date { font-family: 'DM Mono', monospace; font-size: 10.5px; color: var(--text-sub); letter-spacing: .04em; flex: 1; }
+.in-wi-date { font-family: var(--body); font-size: 13px; color: var(--text-sub); flex: 1; }
 .in-wi-row .ef-inp { width: 84px; text-align: right; flex-shrink: 0; }
 .in-wi-row.is-odd .ef-inp { border-color: color-mix(in srgb, var(--in-over) 55%, transparent); }
 
@@ -1197,75 +1128,72 @@ body::after {
 /* Pin the confirm button too — on leg days --day-color is rust, which reads as a warning here. */
 .in-sheet .btn-confirm { background: var(--in-acc); }
 .in-sheet .ef-inp:focus { border-color: var(--in-acc); }
-.in-sheet-note { font-size: 12.5px; color: var(--text-sub); margin: -6px 0 14px; line-height: 1.5; }
-.in-item { border: 1px solid var(--border-md); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #12100E; }
+.in-sheet-note { font-size: 14px; color: var(--text-sub); margin: -6px 0 14px; line-height: 1.5; }
+.in-item { border: 1px solid var(--border-md); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: var(--bg-inner); }
 .in-item-hd { display: flex; gap: 8px; align-items: center; }
-.in-item-x { background: none; border: none; color: var(--text-sub); font-size: 15px; padding: 6px; cursor: pointer; flex-shrink: 0; }
+.in-item-x { background: none; border: none; color: var(--text-sub); font-size: 17px; padding: 6px; cursor: pointer; flex-shrink: 0; }
 .in-srv { display: flex; align-items: flex-end; gap: 8px; margin: 9px 0 12px; }
 .in-srv .ef-col { flex: 1; min-width: 0; }
 .in-step { display: flex; align-items: center; border: 1px solid var(--border-md); border-radius: 7px; overflow: hidden; background: var(--bg); flex-shrink: 0; }
-.in-step button { width: 30px; height: 31px; background: none; border: none; color: var(--text); font-size: 16px; cursor: pointer; }
-.in-step input { width: 40px; text-align: center; background: none; border: none; color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; outline: none; padding: 0; }
-.in-live { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .08em; color: var(--in-acc); text-align: right; margin: -4px 0 9px; font-variant-numeric: tabular-nums; }
+.in-step button { width: 30px; height: 31px; background: none; border: none; color: var(--text); font-size: 17px; cursor: pointer; }
+.in-step input { width: 40px; text-align: center; background: none; border: none; color: var(--text); font-family: var(--body); font-size: 14px; outline: none; padding: 0; }
+.in-live { font-family: var(--body); font-size: 13px; color: var(--in-acc); text-align: right; margin: -4px 0 9px; font-variant-numeric: tabular-nums; }
 .in-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 7px; }
-.in-grid .ef-lbl { letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.in-grid .ef-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .in-grid .ef-inp { padding: 7px 6px; text-align: center; }
 .in-grid .hl .ef-inp { border-color: color-mix(in srgb, var(--in-acc) 35%, var(--border-md)); }
-.in-textarea { min-height: 96px; resize: vertical; line-height: 1.45; font-size: 14px; }
+.in-textarea { min-height: 96px; resize: vertical; line-height: 1.45; font-size: 16px; }
 .in-add-item {
   width: 100%; padding: 10px; border: 1px dashed var(--border-md); background: none; border-radius: 9px;
-  color: var(--text-sub); font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .14em;
-  text-transform: uppercase; cursor: pointer;
+  color: var(--text-sub); font-family: var(--body); font-size: 13px; cursor: pointer;
 }
 .in-loading { text-align: center; padding: 10px 0 4px; }
 .in-thumb { width: 132px; height: 132px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-md); margin: 0 auto 14px; display: block; }
 .in-spin { width: 26px; height: 26px; border: 2px solid var(--border-md); border-top-color: var(--in-acc); border-radius: 50%; margin: 4px auto 12px; animation: inspin .8s linear infinite; }
 @keyframes inspin { to { transform: rotate(360deg); } }
-.in-loading-txt { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-sub); }
-.in-err { color: var(--text); font-size: 13.5px; line-height: 1.55; margin-bottom: 4px; }
+.in-loading-txt { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
+.in-err { color: var(--text); font-size: 15px; line-height: 1.55; margin-bottom: 4px; }
 .in-sheet .sheet-actions { flex-wrap: wrap; }
 .in-sheet .btn-del { flex: 1; }
 .in-tgt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; }
 .in-tgt-grid .ef-inp { text-align: right; }
-.in-link { background: none; border: none; color: var(--text-sub); font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; padding: 8px 0 0; text-decoration: underline; text-underline-offset: 3px; }
+.in-link { background: none; border: none; color: var(--text-sub); font-family: var(--body); font-size: 13px; cursor: pointer; padding: 8px 0 0; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .in-spin { animation-duration: 2.4s; }
   .in-bar i, .in-add-btn { transition: none; }
 }
 
 /* ── WEIGHT CALCULATOR ───────────────────────────── */
-.calc-lbl { font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--text-sub); margin-bottom: 6px; }
+.calc-lbl { font-family: var(--body); font-size: 13px; color: var(--text-sub); margin-bottom: 6px; }
 .calc-week-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
 .calc-wk-btn {
   width: 36px; height: 36px; border-radius: 7px; border: 1px solid var(--border-md);
-  background: none; color: var(--text-sub); font-family: 'DM Mono', monospace;
-  font-size: 11px; cursor: pointer; transition: all .2s; flex-shrink: 0;
+  background: none; color: var(--text-sub); font-family: var(--body);
+  font-size: 13px; cursor: pointer; transition: all .2s; flex-shrink: 0;
 }
-.calc-wk-btn.active { background: var(--day-color); border-color: var(--day-color); color: #0D0C0A; font-weight: 700; }
-.calc-wk-btn.is-deload { border-color: rgba(200,85,42,.45); color: var(--rust); }
-.calc-wk-btn.is-deload.active { background: var(--rust); border-color: var(--rust); color: #fff; }
+.calc-wk-btn.active { background: var(--day-color); border-color: var(--day-color); color: var(--ink); font-weight: 700; }
+.calc-wk-btn.is-deload { border-color: color-mix(in srgb, var(--deload) 45%, transparent); color: var(--deload); }
+.calc-wk-btn.is-deload.active { background: var(--deload); border-color: var(--deload); color: #fff; }
 .calc-phase-banner {
-  font-family: 'DM Mono', monospace; font-size: 9.5px; letter-spacing: .12em;
-  text-transform: uppercase; padding: 6px 10px; border-radius: 6px;
+  font-family: var(--body); font-size: 13px; padding: 6px 10px; border-radius: 6px;
   margin-bottom: 12px; border: 1px solid;
 }
 .calc-table-hdr {
   display: flex; gap: 6px; padding: 5px 0 6px; border-bottom: 1px solid var(--border-md);
-  font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--text-dim); margin-bottom: 2px;
+  font-family: var(--body); font-size: 13px; color: var(--text-dim); margin-bottom: 2px;
 }
 .calc-row { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .calc-row:last-child { border-bottom: none; }
-.calc-row-name { font-size: 12.5px; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.calc-row-name { font-size: 14px; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .calc-start-inp {
-  width: 62px; font-family: 'DM Mono', monospace; font-size: 11px;
+  width: 62px; font-family: var(--body); font-size: 13px;
   background: var(--bg); border: 1px solid var(--border-md); border-radius: 5px;
   padding: 4px 5px; color: var(--text-sub); outline: none; text-align: center; flex-shrink: 0;
 }
 .calc-start-inp:focus { border-color: var(--day-color); }
 .calc-start-inp:disabled { opacity: .35; }
-.calc-target-val { font-family: 'DM Mono', monospace; font-size: 11.5px; text-align: right; width: 60px; flex-shrink: 0; }
-.calc-target-val.is-deload { color: var(--rust); }
+.calc-target-val { font-family: var(--body); font-size: 14px; text-align: right; width: 60px; flex-shrink: 0; }
+.calc-target-val.is-deload { color: var(--deload); }
 .calc-target-val.is-working { color: var(--day-color); }
 .calc-target-val.is-bw { color: var(--text-dim); }
 
@@ -1279,12 +1207,10 @@ body::after {
   margin-bottom: 10px;
 }
 .muscle-card-title {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em;
-  text-transform: uppercase; color: var(--text-sub);
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
 }
 .muscle-card-tag {
-  font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: .15em;
-  text-transform: uppercase; color: var(--day-color);
+  font-family: var(--body); font-size: 13px; color: var(--day-color);
   background: color-mix(in srgb, var(--day-color) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--day-color) 22%, transparent);
   padding: 2px 7px; border-radius: 3px;
@@ -1297,7 +1223,7 @@ body::after {
 }
 .muscle-legend-item {
   display: flex; align-items: center; gap: 5px;
-  font-family: 'DM Mono', monospace; font-size: 8.5px; letter-spacing: .06em;
+  font-family: var(--body); font-size: 13px;
   color: var(--text-sub);
 }
 .ml-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -1305,8 +1231,7 @@ body::after {
 /* ── STRENGTH CHARTS ─────────────────────────────── */
 .progress-section { margin-bottom: 18px; }
 .progress-sec-label {
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em;
-  text-transform: uppercase; color: var(--text-sub);
+  font-family: var(--body); font-size: 13px; color: var(--text-sub);
   padding: 0 2px 8px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
 }
 .chart-card {
@@ -1314,20 +1239,111 @@ body::after {
   border-radius: 12px; overflow: hidden; margin-bottom: 9px;
 }
 .chart-card-hdr { padding: 12px 14px 8px; }
-.chart-card-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
-.chart-card-stats { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--text-sub); }
-.chart-card-stats .acc { color: var(--gold); }
+.chart-card-name { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.chart-card-stats { font-family: var(--body); font-size: 13px; color: var(--text-sub); }
+.chart-card-stats .acc { color: var(--accent); }
 .chart-svg-wrap { padding: 0 10px 12px; }
 .chart-empty {
   padding: 14px;
-  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--text-dim); text-align: center;
+  font-family: var(--body); font-size: 13px; color: var(--text-dim); text-align: center;
 }
 .heatmap-bodies { display: flex; gap: 20px; justify-content: center; align-items: flex-start; }
+
+/* ── TRAIN PAGE ──────────────────────────────────── */
+svg.tab-icon, .in-add-btn .ico svg, .rest-icon svg, .coach-empty-icon svg, .coach-send-btn svg {
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block;
+}
+.fab-wrap { position: static; flex-direction: row; display: flex; gap: 8px; padding: 4px 14px 0; }
+.day-act {
+  height: 48px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--border-md); background: none;
+  color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.day-act:first-child { background: var(--bg-inner); }
+.ref-cards { padding: 28px 14px 24px; display: flex; flex-direction: column; gap: 28px; }
+
+/* a set is a bumper plate: rim, face, hub */
+.dot { position: relative; width: 46px; height: 46px; border: 5px solid #343A41; background: #23272C; color: var(--text); font-size: 17px; font-weight: 600; padding: 0; }
+.dot.done { border-color: color-mix(in srgb, var(--day-color) 72%, #000); background: var(--day-color); box-shadow: none; }
+
+.ex-card { border: none; border-radius: 14px; }
+.ex-card.done { box-shadow: inset 0 0 0 2px var(--day-color); }
+.card-name { font-size: 19px; }
+.card-sr { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1; }
+.card-edit-btn { color: var(--text-sub); font-size: 15px; padding: 10px 0 10px 16px; margin: -4px 0 -10px; }
+.wt-chip { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; font-size: 16px; font-weight: 600; color: var(--text); }
+.wt-input { height: 44px; width: 96px; font-size: 16px; }
+.reps-chip, .reps-input { width: 46px; height: 36px; font-size: 16px; }
+.rep-pick { margin: 10px 14px 0; padding: 12px; border: none; }
+.rep-pick-btn { height: 48px; font-size: 20px; font-weight: 600; background: #343A41; border: none; }
+.rep-pick-btn.is-top { box-shadow: inset 0 0 0 2px var(--day-color); }
+.plan-row, .next-row { margin: 12px 14px 0; padding: 12px 0 0; border: none; border-top: 1px solid var(--border-md); border-radius: 0; background: none !important; }
+.plan-lbl { font-weight: 600; color: var(--text-sub); }
+.plan-val { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1; }
+.plan-use { min-height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: var(--day-color); color: var(--ink); font-weight: 600; font-size: 15px; }
+.plan-why { margin-top: 6px; }
+.rest-btn { margin-top: 14px; min-height: 48px; background: var(--bg-inner); border: none; }
+.rest-icon { opacity: 1; width: 20px; color: var(--text-sub); }
+.rest-icon svg { width: 20px; height: 20px; }
+.rest-text { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rest-title { font-size: 44px; } .rest-hero { text-align: left; padding: 12px 2px 4px; }
+.complete-banner { background: var(--day-color); color: var(--ink); border: none; text-align: left; }
+.complete-title, .complete-sub { color: inherit; }
+.complete-title { font-size: 34px; line-height: 1; }
+
+.muscle-card, .overload-card, .week-card { background: none; border: none; border-radius: 0; padding: 0; overflow: visible; }
+.muscle-card-title, .week-title, .overload-hdr-title { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.05; color: var(--text); }
+.muscle-card-tag { display: none; }
+.muscle-body-wrap { max-width: 150px; } .muscle-bodies { gap: 28px; }
+.muscle-legend { border: none; justify-content: center; gap: 4px 16px; } .muscle-legend-item { color: var(--text-sub); }
+.week-sub { font-size: 15px; line-height: 1.5; color: var(--text-sub); margin: 6px 0 12px; max-width: 60ch; }
+.week-row { display: grid; grid-template-columns: 92px 1fr 104px; gap: 10px; align-items: center; min-height: 30px; font-size: 15px; }
+.week-bar { position: relative; height: 14px; background: var(--bg-inner); border-radius: 3px; }
+.week-bar i { display: block; height: 100%; max-width: 100%; background: var(--in-good); border-radius: 3px; }
+.week-bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+.week-row.is-short .week-bar i { background: var(--in-warn); }
+.week-val { text-align: right; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.week-row.is-short .week-val { color: var(--in-warn); font-weight: 600; }
+.week-row + .week-sub { margin-top: 16px; }
+.week-add { height: 48px; width: 100%; border: none; border-radius: 10px; background: var(--day-color); color: var(--ink); font-size: 17px; font-weight: 600; cursor: pointer; }
+.overload-hdr { padding: 0; min-height: 44px; } .overload-chevron, .overload-card.open .overload-chevron { font-size: 15px; font-weight: 600; color: var(--text-sub); transform: none; }
+.overload-body { border: none; padding: 4px 0 0; }
+.overload-rule { padding: 14px 0; } .overload-rule-title { font-size: 17px; font-weight: 600; color: var(--text); }
+.overload-rule-body { max-width: 62ch; }
+.rule-src { display: inline-block; margin-top: 4px; padding: 6px 0; font-size: 14px; color: var(--accent); text-underline-offset: 3px; }
+.overload-calc-btn { min-height: 48px; font-size: 16px; font-weight: 600; color: var(--text); border-radius: 10px; }
+
+/* ── SHARED ──────────────────────────────────────── */
+#main { padding-bottom: 10px; }
+.undo-bar { left: 14px; background: var(--text); color: var(--ink); border: none; font-size: 16px; font-weight: 500; }
+.undo-btn { border: none; background: var(--ink); color: var(--text); font-size: 16px; font-weight: 600; min-height: 40px; padding: 0 16px; }
+.bottom-nav { background: #101214; border-top: none; }
+.nav-tab { padding: 9px 2px 8px; color: var(--text-sub); } .nav-tab.active, .nav-tab.active .tab-label { color: var(--day-color); }
+svg.tab-icon { width: 24px; height: 24px; } .tab-label { font-size: 13px; font-weight: 500; }
+.hist-title, .meal-title, .coach-title { font-size: 48px; line-height: .95; }
+.meal-toggle-btn, .in-seg-btn, .in-gear, .hist-action-btn, .coach-clear-btn, .coach-back-btn { min-height: 40px; font-weight: 600; color: var(--text); }
+.macro-val, .stat-num { font-size: 28px; color: var(--text); }
+.meal-card-meta .accent, .meal-item-qty { color: var(--text-sub); }
+.meal-card-name { font-size: 24px; } .meal-item-amt { display: block; font-size: 14px; color: var(--text-sub); }
+.meal-src { font-size: 14px; line-height: 1.5; color: var(--text-sub); padding: 6px 2px 0; }
+.in-date button { width: 44px; height: 44px; }
+.in-hero-num { font-size: 72px; } .in-hero-num span { font-size: 28px; } .in-bar { height: 10px; }
+.in-add-btn { min-height: 68px; justify-content: center; } .in-add-btn .ico svg { width: 24px; height: 24px; }
+.in-flag, .in-tag { font-size: 13px; font-weight: 600; } .in-chip { max-width: 220px; padding: 10px 14px; border-radius: 22px; }
+.gist-save-btn, .coach-new-btn, .coach-save-btn { font-size: 21px; } .gist-restore-btn { font-size: 21px; color: var(--text); }
+.coach-empty-icon svg { width: 44px; height: 44px; } .coach-send-btn svg { width: 22px; height: 22px; } .coach-send-btn { width: 46px; height: 46px; }
+.coach-inp { font-size: 16px; } .coach-list-empty { justify-content: flex-start; padding-top: 48px; }
+.calc-wk-btn { width: 44px; height: 44px; }
+.btn-cancel, .btn-confirm, .btn-save { font-size: 16px; min-height: 46px; }
+.tip-card { background: none; border: none; padding: 14px 2px 0; } .tip-label { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.progress-sec-label, .hist-month-label, .grocery-sec-label { font-size: 17px !important; font-weight: 600; color: var(--text) !important; }
+/* the day's colour belongs to Train; elsewhere buttons keep one colour (rest days are grey) */
+#historyView, #mealView, #coachView { --day-color: var(--accent); }
+.bottom-nav { --day-color: var(--text); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
-<div id="undoBar" class="undo-bar" role="status" aria-live="polite"><span id="undoMsg"></span><button class="undo-btn" id="undoBtn">UNDO</button></div>
+<div id="undoBar" class="undo-bar" role="status" aria-live="polite"><span id="undoMsg"></span><button class="undo-btn" id="undoBtn">Undo</button></div>
 <div id="syncBar" class="sync-bar busy">
   <span class="sync-dot"></span>
   <span id="syncMsg"></span>
@@ -1337,18 +1353,20 @@ body::after {
   <div class="sticky-shell">
     <header class="app-header" id="appHeader">
       <div class="hdr-top">
-        <span class="plan-label">RECOMP &middot; 18 MONTH PLAN</span>
-        <span class="date-pill" id="hdrDatePill"></span>
+        <span id="hdrDatePill"></span>
+        <span class="plan-label" id="hdrWeek"></span>
       </div>
       <div class="hdr-hero">
-        <span class="hero-viewing-label" id="heroLabel">TODAY</span>
+        <span class="hero-viewing-label" id="heroLabel">Today</span>
         <span class="hero-daytype"       id="heroDayType"></span>
         <span class="hero-subtitle"      id="heroSub"></span>
       </div>
-      <div class="pills-row" id="pillsRow"></div>
-      <div class="sets-bar" id="setsBar" style="display:none">
-        <span class="sets-label">SETS COMPLETED</span>
-        <span class="sets-count" id="setsCount">0 / 0</span>
+      <div class="hdr-stick" id="hdrStick">
+        <div class="pills-row" id="pillsRow"></div>
+        <div class="sets-bar" id="setsBar" style="display:none">
+          <svg id="barbell" viewBox="0 0 250 46" preserveAspectRatio="xMinYMid meet" aria-hidden="true"></svg>
+          <div><span class="sets-count" id="setsCount">0 / 0</span><span class="sets-label">sets done</span></div>
+        </div>
       </div>
     </header>
   </div>
@@ -1356,9 +1374,10 @@ body::after {
   <main id="main"></main>
 
   <div class="fab-wrap" id="fabWrap">
-    <button class="fab fab-sm" id="fabReset" title="Reset this day">&#8635;</button>
-    <button class="fab"        id="fabAdd"   title="Add exercise">+</button>
+    <button class="day-act" id="fabAdd">Add exercise</button>
+    <button class="day-act" id="fabReset">Reset this day</button>
   </div>
+  <div class="ref-cards" id="refCards"></div>
 
   <div id="historyView"></div>
 
@@ -1370,23 +1389,23 @@ body::after {
 
   <nav class="bottom-nav" id="bottomNav">
     <button class="nav-tab active" data-tab="train">
-      <span class="tab-icon">🏋️</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 6v12M9 8v8M18 6v12M15 8v8"/></svg>
       <span class="tab-label">Train</span>
     </button>
     <button class="nav-tab" data-tab="meal">
-      <span class="tab-icon">🥗</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2.5 2.5 0 0 0 2.5 0M4.5 3v5.5A2.5 2.5 0 0 0 7 11v10M9.5 3v5.5A2.5 2.5 0 0 1 7 11M17 21v-7h-2.5V8c0-3 1.5-5 2.5-5z"/></svg>
       <span class="tab-label">Meal</span>
     </button>
     <button class="nav-tab" data-tab="intake">
-      <span class="tab-icon">🍽️</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21zM9 8h6M9 12h6"/></svg>
       <span class="tab-label">Intake</span>
     </button>
     <button class="nav-tab" data-tab="history">
-      <span class="tab-icon">📊</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16l4-5 3 2.5L20 7"/></svg>
       <span class="tab-label">History</span>
     </button>
     <button class="nav-tab" data-tab="coach">
-      <span class="tab-icon">🤖</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4.5 4V16H4z"/></svg>
       <span class="tab-label">Coach</span>
     </button>
   </nav>
@@ -1419,7 +1438,7 @@ body::after {
 <!-- Weight calculator sheet -->
 <div class="overlay" id="calcOverlay">
   <div class="sheet" style="max-height:82vh;overflow-y:auto;padding-bottom:calc(10px + var(--safe-b))">
-    <div class="sheet-title">WEIGHT CALCULATOR</div>
+    <div class="sheet-title">Weight calculator</div>
     <div id="calcBody"></div>
     <div class="sheet-actions" style="margin-top:16px">
       <button class="btn-cancel" id="calcClose">Done</button>
@@ -1461,17 +1480,17 @@ body::after {
 // ═══════════════════════════════════════════════════════════════
 
 const PUSH_BASE = [
-  {name:'Barbell Bench Press',      sets:4,reps:'5-8',   weight:'',notes:'Primary compound, go first'},
+  {name:'Barbell Bench Press',      sets:4,reps:'5-8',   weight:'',notes:'Main lift: do it first, while you’re fresh'},
   {name:'Arnold Press',             sets:3,reps:'8-10',  weight:'',notes:'Seated to protect lower back'},
   {name:'Incline Dumbbell Press',   sets:3,reps:'10-12', weight:'',notes:''},
   {name:'Cable Lateral Raise',      sets:3,reps:'12-15', weight:'',notes:''},
   {name:'Overhead Tricep Extension',sets:3,reps:'10-12', weight:'',notes:''},
   {name:'Tricep Pushdown',          sets:3,reps:'12-15', weight:'',notes:''},
-  {name:'Face Pull',                sets:3,reps:'15',    weight:'',notes:'Posture/APT corrective'},
+  {name:'Face Pull',                sets:3,reps:'15',    weight:'',notes:'Pull to eye level, elbows high'},
 ];
 const PULL_BASE = [
   {name:'Pull-ups / Lat Pulldown',  sets:4,reps:'6-10',  weight:'',notes:''},
-  {name:'Chest-Supported Row',      sets:4,reps:'8-10',  weight:'',notes:'APT-safe, no spinal load'},
+  {name:'Chest-Supported Row',      sets:4,reps:'8-10',  weight:'',notes:'Chest stays on the pad, easy on the lower back'},
   {name:'Single-Arm Dumbbell Row',  sets:3,reps:'10 ea', weight:'',notes:''},
   {name:'Cable Row (Neutral Grip)', sets:3,reps:'12',    weight:'',notes:''},
   {name:'Incline Dumbbell Curl',    sets:3,reps:'10-12', weight:'',notes:''},
@@ -1479,9 +1498,9 @@ const PULL_BASE = [
   {name:'Rear Delt Fly',            sets:3,reps:'15',    weight:'',notes:''},
 ];
 const LEGS_BASE = [
-  {name:'Goblet Squat',          sets:4,reps:'8-10',  weight:'',notes:'Full depth, APT-friendly'},
-  {name:'Romanian Deadlift',     sets:4,reps:'8-10',  weight:'',notes:'Hinge only, not floor pull'},
-  {name:'Hip Thrust',            sets:4,reps:'10-12', weight:'',notes:'#1 APT corrective lift'},
+  {name:'Goblet Squat',          sets:4,reps:'8-10',  weight:'',notes:'As deep as you can control'},
+  {name:'Romanian Deadlift',     sets:4,reps:'8-10',  weight:'',notes:'Hinge at the hips; don’t pull from the floor'},
+  {name:'Hip Thrust',            sets:4,reps:'10-12', weight:'',notes:'Full lockout, ribs down'},
   {name:'Bulgarian Split Squat', sets:3,reps:'8 ea',  weight:'',notes:''},
   {name:'Leg Curl (Lying)',      sets:3,reps:'12',    weight:'',notes:''},
   {name:'Standing Calf Raise',   sets:4,reps:'15-20', weight:'',notes:''},
@@ -1503,106 +1522,110 @@ function makeRecovery(prefix) {
 
 function defaultData() {
   return [
-    {type:'rest',label:'Full Rest',   sub:'RECOVER. EAT. SLEEP.',         dayName:'SUNDAY',    exercises:[], recovery:makeRecovery('sun-r')},
-    {type:'push',label:'Push Day',    sub:'CHEST \xb7 SHOULDERS \xb7 TRICEPS', dayName:'MONDAY',    exercises:makeExercises(PUSH_BASE,'m')},
-    {type:'pull',label:'Pull Day',    sub:'BACK \xb7 BICEPS \xb7 REAR DELTS',  dayName:'TUESDAY',   exercises:makeExercises(PULL_BASE,'t')},
-    {type:'legs',label:'Legs & Core', sub:'QUADS \xb7 GLUTES \xb7 HAMSTRINGS \xb7 CORE', dayName:'WEDNESDAY', exercises:makeExercises(LEGS_BASE,'w')},
-    {type:'rest',label:'Full Rest',   sub:'RECOVER. EAT. SLEEP.',         dayName:'THURSDAY',  exercises:[], recovery:makeRecovery('thu-r')},
-    {type:'push',label:'Push Day',    sub:'CHEST \xb7 SHOULDERS \xb7 TRICEPS', dayName:'FRIDAY',    exercises:makeExercises(PUSH_BASE,'f')},
-    {type:'pull',label:'Pull Day',    sub:'BACK \xb7 BICEPS \xb7 REAR DELTS',  dayName:'SATURDAY',  exercises:makeExercises(PULL_BASE,'s')},
+    {type:'rest',label:'Full Rest',   sub:'Recover, eat, sleep',         dayName:'SUNDAY',    exercises:[], recovery:makeRecovery('sun-r')},
+    {type:'push',label:'Push Day',    sub:'Chest, shoulders, triceps', dayName:'MONDAY',    exercises:makeExercises(PUSH_BASE,'m')},
+    {type:'pull',label:'Pull Day',    sub:'Back, biceps, rear delts',  dayName:'TUESDAY',   exercises:makeExercises(PULL_BASE,'t')},
+    {type:'legs',label:'Legs & Core', sub:'Quads, glutes, hamstrings, core', dayName:'WEDNESDAY', exercises:makeExercises(LEGS_BASE,'w')},
+    {type:'rest',label:'Full Rest',   sub:'Recover, eat, sleep',         dayName:'THURSDAY',  exercises:[], recovery:makeRecovery('thu-r')},
+    {type:'push',label:'Push Day',    sub:'Chest, shoulders, triceps', dayName:'FRIDAY',    exercises:makeExercises(PUSH_BASE,'f')},
+    {type:'pull',label:'Pull Day',    sub:'Back, biceps, rear delts',  dayName:'SATURDAY',  exercises:makeExercises(PULL_BASE,'s')},
   ];
 }
 
-// day type accent colors
-const TYPE_COLOR = {
-  push: '#C9A84C',
-  pull: '#BFBDB3',
-  legs: '#C8552A',
-  rest: '#6B6560',
+// Each kind of day has a bumper-plate colour: blue push, yellow pull, green legs.
+// TYPE_COLOR is the shade that reads on graphite (text, dots, charts); TYPE_FIELD
+// is the full-strength plate and the text that goes on it (the header).
+// Red is left out on purpose: it means "over a limit" or "delete".
+const TYPE_COLOR = { push: '#7FABFF', pull: '#FFCB2E', legs: '#4FC98C', rest: '#B1B8BF' };
+const TYPE_FIELD = {
+  push: ['#1F57E7', '#FFFFFF'], pull: ['#FFC61A', '#101214'],
+  legs: ['#0B7A48', '#FFFFFF'], rest: ['#3F464E', '#FFFFFF'],
 };
 
 // ═══════════════════════════════════════════════════════════════
 //  MEAL DATA
 // ═══════════════════════════════════════════════════════════════
 
+// Per food: USDA FoodData Central (SR Legacy) values for the amount shown, rounded.
+// Protein powder is the exception — brands differ, so it's a typical scoop.
+// Say whether a weight is raw or cooked: 200 g of cooked turkey is a third more
+// food than 200 g raw. Meal totals are added up from the foods, never typed in.
+const food = (name, qty, kcal, protein, carbs, fat) => ({ name, qty, kcal, protein, carbs, fat });
 const MEAL_PLAN = [
-  {
-    id:'breakfast', name:'BREAKFAST', kcal:550, protein:38, carbs:56, fat:18,
-    items:[
-      {name:'4 large eggs (any style)',       qty:'~280 kcal · 24g P'},
-      {name:'Rolled oats, 1 cup dry',         qty:'~150 kcal · 5g P'},
-      {name:'Banana, 1 medium',               qty:'~105 kcal · 1g P'},
-    ],
-  },
-  {
-    id:'lunch', name:'LUNCH', kcal:555, protein:52, carbs:48, fat:11,
-    items:[
-      {name:'Ground turkey 93% lean, 200g',   qty:'~280 kcal · 40g P'},
-      {name:'White rice, 1 cup cooked',        qty:'~205 kcal · 4g P'},
-      {name:'Broccoli, 1 cup steamed',         qty:'~55 kcal · 4g P'},
-    ],
-  },
-  {
-    id:'snack', name:'SNACK', kcal:310, protein:47, carbs:14, fat:3,
-    items:[
-      {name:'Non-fat Greek yogurt, 170g',      qty:'~100 kcal · 17g P'},
-      {name:'Protein powder, 1 scoop',         qty:'~120 kcal · 25g P'},
-      {name:'Almonds, 15g handful',            qty:'~90 kcal · 3g P'},
-    ],
-  },
-  {
-    id:'dinner', name:'DINNER', kcal:490, protein:44, carbs:36, fat:16,
-    items:[
-      {name:'Chicken breast, 200g baked/grilled', qty:'~220 kcal · 42g P'},
-      {name:'Sweet potato, 1 medium baked',        qty:'~130 kcal · 2g P'},
-      {name:'Mixed greens + 1 tsp olive oil',      qty:'~80 kcal · 1g P'},
-    ],
-  },
+  { id:'breakfast', name:'Breakfast', items:[
+    food('Eggs, any style',              '4 large',            286, 25, 1, 19),
+    food('Rolled oats',                  '½ cup dry (40 g)',   153, 5, 27, 3),
+    food('Banana',                       '1 medium',           105, 1, 27, 0),
+  ]},
+  { id:'lunch', name:'Lunch', items:[
+    food('Ground turkey, 93% lean',      '200 g raw',          300, 37, 0, 17),
+    food('Brown rice',                   '1 cup cooked',       248, 6, 52, 2),
+    food('Broccoli',                     '1 cup cooked',       55, 4, 11, 1),
+  ]},
+  { id:'snack', name:'Snack', items:[
+    food('Greek yogurt, plain non-fat',  '170 g',              100, 17, 6, 1),
+    food('Protein powder',               '1 scoop, check the tub', 120, 24, 3, 1),
+    food('Blueberries',                  '1 cup',              84, 1, 21, 0),
+    food('Almonds',                      '15 g, about 12',     87, 3, 3, 7),
+  ]},
+  { id:'dinner', name:'Dinner', items:[
+    food('Chicken breast',               '150 g cooked',       248, 47, 0, 5),
+    food('Sweet potato',                 '1 medium, baked',    103, 2, 24, 0),
+    food('Salad greens',                 '2 cups (70 g)',      11, 1, 2, 0),
+    food('Olive oil',                    '1 teaspoon',         40, 0, 0, 5),
+  ]},
 ];
+MEAL_PLAN.forEach(m => ['kcal','protein','carbs','fat'].forEach(k => { m[k] = m.items.reduce((a, f) => a + f[k], 0); }));
 
+// Amounts cover seven days of MEAL_PLAN.
 const GROCERY_DATA = [
-  { cat:'PROTEIN', items:[
-    {id:'g1',  name:'Eggs',                        qty:'2 dozen'},
-    {id:'g2',  name:'Ground turkey, 93% lean',     qty:'2 lbs'},
+  { cat:'Protein', items:[
+    {id:'g1',  name:'Eggs',                        qty:'28 (2½ dozen)'},
+    {id:'g2',  name:'Ground turkey, 93% lean',     qty:'3 lbs'},
     {id:'g3',  name:'Chicken breast',              qty:'3 lbs'},
-    {id:'g4',  name:'Non-fat Greek yogurt',        qty:'32 oz'},
-    {id:'g5',  name:'Protein powder',              qty:'~7 scoops'},
+    {id:'g4',  name:'Non-fat Greek yogurt',        qty:'42 oz'},
+    {id:'g5',  name:'Protein powder',              qty:'7 scoops'},
   ]},
-  { cat:'GRAINS & CARBS', items:[
-    {id:'g6',  name:'Rolled oats',                 qty:'large container'},
-    {id:'g7',  name:'White rice',                  qty:'2 lb bag'},
-    {id:'g8',  name:'Sweet potatoes',              qty:'5–6 medium'},
-    {id:'g9',  name:'Bananas',                     qty:'bunch of 7'},
+  { cat:'Grains and starches', items:[
+    {id:'g6',  name:'Rolled oats',                 qty:'10 oz'},
+    {id:'g7',  name:'Brown rice',                  qty:'1 lb dry'},
+    {id:'g8',  name:'Sweet potatoes',              qty:'7 medium'},
+    {id:'g9',  name:'Bananas',                     qty:'7'},
   ]},
-  { cat:'PRODUCE', items:[
-    {id:'g10', name:'Broccoli, fresh or frozen',   qty:'1–2 lbs'},
-    {id:'g11', name:'Mixed greens / salad bag',    qty:'1 bag'},
-    {id:'g12', name:'Almonds, unsalted',           qty:'small bag'},
+  { cat:'Produce', items:[
+    {id:'g10', name:'Broccoli, fresh or frozen',   qty:'2½ lbs'},
+    {id:'g11', name:'Mixed greens / salad bag',    qty:'1 lb'},
+    {id:'g12', name:'Almonds, unsalted',           qty:'4 oz'},
+    {id:'g16', name:'Blueberries, fresh or frozen', qty:'2½ lbs'},
   ]},
-  { cat:'PANTRY', items:[
-    {id:'g13', name:'Olive oil',                   qty:'if needed'},
+  { cat:'Pantry', items:[
+    {id:'g13', name:'Olive oil',                   qty:'about ¼ cup'},
     {id:'g14', name:'Salt, pepper, garlic powder', qty:'if needed'},
     {id:'g15', name:'Hot sauce (optional)',         qty:''},
   ]},
 ];
 
+// What the plan is built on, in plain words, with where each point comes from.
+// Checked against the sources in December 2026.
 const OVERLOAD_RULES = [
-  {
-    title: 'DOUBLE PROGRESSION METHOD',
-    body:  'Start at the BOTTOM of your rep range. Add reps each session. Once you hit all sets at the TOP of the range, add weight next session and drop back to the bottom.',
-  },
-  {
-    title: 'WEIGHT INCREMENTS',
-    body:  'Compounds (bench, row, RDL, squat): +5 lbs · Dumbbells & cables: +2.5–5 lbs · Hip thrust: +10 lbs',
-  },
-  {
-    title: 'DELOAD WEEKS — 4, 8 & 12',
-    body:  'Drop to 65% of working weight, same reps, focus on form. This is when the previous 3 weeks of adaptation locks in. Do not skip.',
-  },
-  {
-    title: 'FAILURE SIGNALS',
-    body:  'Strength dropping 2+ sessions in a row = something is off. Check sleep, calories, or volume. Drop one set per exercise for 2 weeks and reassess.',
-  },
+  { title: 'Add reps, then weight',
+    body:  'Start at the bottom of the rep range and add reps each session. When every set reaches the top, add weight and go back to the bottom.' },
+  { title: 'How much to add',
+    body:  'Bench, rows, squats and Romanian deadlifts: 5 lbs. Hip thrust: 10 lbs. Dumbbells and cables: 2.5 to 5 lbs.' },
+  { title: 'Weekly sets matter most for size',
+    body:  'Aim for at least 10 hard sets a week for each muscle, and train it on two or more days. The weekly sets card shows where your week stands.',
+    src:   'American College of Sports Medicine, 2026', url: 'https://doi.org/10.1249/MSS.0000000000003897' },
+  { title: 'Use the full range, skip the grinding',
+    body:  'Lift through a complete range of motion. Taking every set to failure didn’t add strength or size in the research, so stop when your form starts to go.',
+    src:   'American College of Sports Medicine, 2026', url: 'https://doi.org/10.1249/MSS.0000000000003897' },
+  { title: 'Rest about 90 seconds or more',
+    body:  'Resting over 60 seconds was slightly better for size, with no clear gain past 90. Take longer on the heavy lifts if you need it to hit your reps.',
+    src:   'Singer and colleagues, 2024', url: 'https://doi.org/10.3389/fspor.2024.1429789' },
+  { title: 'Lighter weeks: 4, 8 and 12',
+    body:  'Drop to 65% and keep the reps. The aim is to clear fatigue before the next block. Keep training, just lighter: in one trial, taking the whole week off cost leg strength and gained no extra size.',
+    src:   'Coleman and colleagues, 2024', url: 'https://doi.org/10.7717/peerj.16777' },
+  { title: 'If a lift drops two sessions running',
+    body:  'Check sleep and food first. If those are fine, do one set less per exercise for two weeks and see if it comes back.' },
 ];
 
 // `also` lists the name the Train card uses when it differs. Start weights the user
@@ -1640,25 +1663,26 @@ let mealSubView   = 'plan';
 //  MUSCLE DIAGRAM DATA
 // ═══════════════════════════════════════════════════════════════
 
-// SVG coords for each muscle in front/back view (viewBox 0 0 80 162)
+// One side of the body, drawn as paths in an 80 × 162 box and mirrored about x = 40.
+const BODY_HALF = 'M40 1C34 1 32 5 32 10C32 15 34 18 36.5 20L36 24C30 26 24 26 20 29C15 32 14 38 13.5 44L11 62C9.5 72 9 80 8 88C7.5 94 12 95 13.5 89L17.5 70L21 53L23 44C24 54 25 60 25 66C24 72 22 78 21.5 86C21 98 23 108 25 116C23 124 24 134 27 150L23.5 156L33.5 157L34 148C35.5 138 36.5 128 35 118C37.5 108 39 98 40 90Z';
 const MUSCLE_DEFS = {
   front: {
-    chest:     [{cx:34,cy:37,rx:8,ry:9},{cx:46,cy:37,rx:8,ry:9}],
-    frontDelt: [{cx:20,cy:28,rx:6,ry:5},{cx:60,cy:28,rx:6,ry:5}],
-    biceps:    [{cx:15,cy:46,rx:4,ry:8},{cx:65,cy:46,rx:4,ry:8}],
-    core:      [{cx:40,cy:57,rx:10,ry:12}],
-    quads:     [{cx:30,cy:103,rx:6,ry:12},{cx:50,cy:103,rx:6,ry:12}],
-    calves:    [{cx:30,cy:138,rx:5,ry:10},{cx:50,cy:138,rx:5,ry:10}],
+    chest:     'M39.3 32.5V45C34 48 27.5 46 25.8 40C25.5 34 31 30.5 39.3 32.5Z',
+    frontDelt: 'M27 28.5C20.5 28 16.5 33 16 41C20 41 24 38 25 34Z',
+    biceps:    'M15.6 43.5C13.5 49 13 54 13.5 59C16.5 61 19.5 57 20.5 51C21.3 47 20.8 44 20 42.5Z',
+    core:      'M39.3 48V78C35 77 33 71 32.3 64L31.8 50.5C35 50.5 37.5 49.5 39.3 48Z',
+    quads:     'M23.6 84C22.2 96 24.5 108 27.5 114C31.5 116 34.5 112 36 104C37.8 97 38.3 91 37.5 87C32.5 89 28 87.5 23.6 84Z',
+    calves:    'M26 120C24.5 128 25.5 138 28 146C31 142 32 128 30.8 120.5Z',
   },
   back: {
-    traps:     [{cx:40,cy:30,rx:13,ry:7}],
-    rhomboids: [{cx:40,cy:44,rx:8,ry:9}],
-    lats:      [{cx:27,cy:52,rx:6,ry:14},{cx:53,cy:52,rx:6,ry:14}],
-    rearDelt:  [{cx:20,cy:28,rx:6,ry:5},{cx:60,cy:28,rx:6,ry:5}],
-    triceps:   [{cx:13,cy:46,rx:4,ry:8},{cx:67,cy:46,rx:4,ry:8}],
-    glutes:    [{cx:31,cy:82,rx:9,ry:9},{cx:49,cy:82,rx:9,ry:9}],
-    hamstrings:[{cx:30,cy:105,rx:5,ry:13},{cx:50,cy:105,rx:5,ry:13}],
-    calves:    [{cx:30,cy:138,rx:5,ry:10},{cx:50,cy:138,rx:5,ry:10}],
+    traps:     'M39.3 21V44C36 38 32 32.5 27.5 28.5C32 27.5 36.3 26.5 37.3 22Z',
+    rearDelt:  'M26.5 29C20.5 28.5 16.5 33 16 41C20 41 24 38 25.5 34Z',
+    rhomboids: 'M30 33.5C33.5 37.5 37 42.5 39.3 47V55C34.5 53 30.5 46.5 29 39Z',
+    lats:      'M26.5 41C28.5 49 33 55 39.3 57.5L38.5 71C33 69 28 61 26.2 53Z',
+    triceps:   'M15.6 43.5C13.5 49 13 54 13.5 59C16.5 61 19.5 57 20.5 51C21.3 47 20.8 44 20 42.5Z',
+    glutes:    'M39.3 78C33 75 25.5 78.5 23.8 86C25.5 94.5 35.5 95.5 39.3 90.5Z',
+    hamstrings:'M23.6 95C23.6 105 25.5 112 27.5 115.5C31.5 117 34.5 112 36 104L37.5 96C33 99 27.5 98.5 23.6 95Z',
+    calves:    'M25.6 119C23.5 127 24.8 136 27.8 142C32 142 34.3 132 33.3 120.5C31 123 28 122 25.6 119Z',
   },
 };
 
@@ -1731,6 +1755,19 @@ const EXERCISE_MUSCLES = {
 // Versions before 1.2 were assigned after the fact, from git history. From 1.2 on
 // they are the numbers the app actually showed.
 const RELEASES = [
+  { version: '1.11', name: 'Fresh Plates', date: '2026-12-23',
+    headline: 'A new look, and advice checked against today’s research',
+    changes: [
+      'New look: blue push days, yellow pull days, green legs. Sets are plates, and the bar at the top loads up as you finish each lift. Bigger text, stronger contrast and bigger buttons.',
+      'Your lifts now come first, and only the day buttons and the bar stay put as you scroll. Add exercise and Reset sit under your last lift instead of floating over it.',
+      'New: a weekly sets check under your lifts. It counts the sets your plan gives each muscle against the 10 a week, over two or more days, that the American College of Sports Medicine recommends. If your legs come up short, one tap adds the work to Friday and Saturday, and Undo takes it back.',
+      '“How this plan works” is rewritten, with links to the research. It no longer says you must never skip a lighter week, or that certain lifts correct your posture: the evidence isn’t there.',
+      'The added sugar limit is now 30 g a day: the 2025–2030 US Dietary Guidelines say no more than 10 g a meal. It used to be 10% of your calories.',
+      'Foods are flagged as high by the label’s daily values for everyone, as the app said it did. It was using your personal limits.',
+      'The meal plan’s numbers now come from USDA data and always add up. Half a cup of oats was listed as a full cup. Brown rice replaces white, and blueberries join the snack.',
+      'New app icon. If yours is already on your Home Screen, it may keep the old one. Don’t delete the app to change it: that can erase your workouts.',
+      'The grocery list covers the full week, and the Coach knows your weekly sets.',
+    ] },
   { version: '1.10.1', name: 'Basement Gym', date: '2026-09-28',
     headline: 'The app now really works with no signal',
     changes: [
@@ -1893,7 +1930,7 @@ function isoLocal(d) {
 // without a reload — mixed yesterday's weekday with today's date.
 function todayIdx() { return new Date().getDay(); }
 function todayStr() { return isoLocal(new Date()); }
-const DAYS_S    = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const DAYS_S    = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 // The actual calendar date of the day currently being viewed. Day pills always
 // refer to the most recent occurrence of that weekday (today, or up to 6 days back).
@@ -1907,7 +1944,17 @@ function viewDayDate() {
 }
 function viewDayStr() { return isoLocal(viewDayDate()); }
 
-const MONTHS_S  = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const MONTHS_S  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Fixed drawings, never data: the only strings the app puts in innerHTML.
+const ICON = {
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2h5"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4.5 4V16H4z"/></svg>',
+  send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>',
+};
 
 function lsGet(k)   { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
 function lsSet(k,v) {
@@ -1987,7 +2034,7 @@ function setDone(id,n) {
 }
 function findEx(id)    { for (const d of workouts) for (const e of (d.exercises||[])) if (e.id===id) return e; return null; }
 
-function currentDayColor() { return TYPE_COLOR[workouts[viewDay].type] || '#C9A84C'; }
+function currentDayColor() { return TYPE_COLOR[workouts[viewDay].type] || TYPE_COLOR.push; }
 
 // ═══════════════════════════════════════════════════════════════
 //  TIMER
@@ -2055,7 +2102,7 @@ function tickTimer() {
     // Say so on the button for a few seconds, instead of quietly resetting it.
     const btn = document.querySelector('[data-rest="' + exId + '"]'), span = btn && btn.querySelector('.rest-text');
     if (span) {
-      span.textContent = 'REST OVER'; btn.classList.add('over');
+      span.textContent = 'Rest over'; btn.classList.add('over');
       setTimeout(() => { if (!timer.active || timer.forExId !== exId) resetRestBtn(exId); }, 4000);
     }
     return;
@@ -2091,7 +2138,7 @@ function resetRestBtn(exId) {
   const btn = document.querySelector('[data-rest="' + exId + '"]');
   if (!btn) return;
   const span = btn.querySelector('.rest-text');
-  if (span) span.textContent = 'REST 90S';
+  if (span) span.textContent = 'Rest 90 s';
   btn.classList.remove('counting','warn','over');
 }
 
@@ -2103,25 +2150,30 @@ function renderHeader() {
   const day   = workouts[viewDay];
   const color = currentDayColor();
 
-  // update CSS variable for the viewing day color
-  document.documentElement.style.setProperty('--day-color', color);
+  // the day's plate colour, here and in the phone's status bar
+  const [field, onField] = TYPE_FIELD[day.type] || TYPE_FIELD.rest;
+  const root = document.documentElement.style;
+  root.setProperty('--day-color', color); root.setProperty('--field', field); root.setProperty('--on-field', onField);
+  setBarColor();
 
   // date pill — must use the same date the app reads/writes for this day
   const d = viewDayDate();
   document.getElementById('hdrDatePill').textContent =
     DAYS_S[viewDay] + ', ' + MONTHS_S[d.getMonth()] + ' ' + d.getDate();
+  const wk = weekInfo(calcWeek);
+  document.getElementById('hdrWeek').textContent = 'Week ' + wk.week + ' of 12' + (wk.deload ? ', lighter week' : '');
 
   // hero
-  document.getElementById('heroLabel').textContent   = viewDay === todayIdx() ? 'TODAY' : day.dayName;
-  document.getElementById('heroDayType').textContent = day.label.toUpperCase();
-  document.getElementById('heroSub').textContent     = day.sub;
+  document.getElementById('heroLabel').textContent   = viewDay === todayIdx() ? 'Today' : sentence(day.dayName);
+  document.getElementById('heroDayType').textContent = sentence(day.label);
+  document.getElementById('heroSub').textContent     = sentence(day.sub);
 
   // pills
   const pillsRow = document.getElementById('pillsRow');
   pillsRow.textContent = '';
   DAYS_S.forEach((label, i) => {
     const pill = document.createElement('button');
-    pill.className = 'day-pill' + (i === viewDay ? ' is-viewing' : '');
+    pill.className = 'day-pill' + (i === viewDay ? ' is-viewing' : '') + (i === todayIdx() ? ' is-today' : '');
     pill.dataset.day = String(i);
 
     const lbl = document.createElement('span');
@@ -2130,7 +2182,6 @@ function renderHeader() {
 
     const dot = document.createElement('span');
     dot.className = 'dp-dot';
-    if (i === todayIdx()) dot.style.background = TYPE_COLOR[workouts[i].type] || color;
 
     pill.appendChild(lbl);
     pill.appendChild(dot);
@@ -2146,7 +2197,63 @@ function renderHeader() {
     const total     = day.exercises.reduce((a,e) => a+e.sets, 0);
     const completed = day.exercises.reduce((a,e) => a+Math.min(getDone(e.id),e.sets), 0);
     document.getElementById('setsCount').textContent = completed + ' / ' + total;
+    drawBarbell(day);
   }
+  pinHeader();
+}
+
+// Plans saved before v1.11 also hold these built-in notes, some of which claimed
+// a lift "corrects" posture. Show today's wording; a note the user typed is untouched.
+const OLD_NOTES = {
+  'Primary compound, go first': 'Main lift: do it first, while you’re fresh',
+  'Posture/APT corrective': 'Pull to eye level, elbows high',
+  'APT-safe, no spinal load': 'Chest stays on the pad, easy on the lower back',
+  'Full depth, APT-friendly': 'As deep as you can control',
+  'Hinge only, not floor pull': 'Hinge at the hips; don’t pull from the floor',
+  '#1 APT corrective lift': 'Full lockout, ribs down',
+};
+const noteOf = ex => OLD_NOTES[ex.notes] || ex.notes || '';
+
+// Plans saved before v1.11 hold labels in capitals ("CHEST · SHOULDERS"). Show
+// them in sentence case without rewriting the user's saved plan.
+function sentence(t) {
+  t = String(t || '');
+  if (t !== t.toUpperCase()) return t;
+  t = t.replace(/\s*·\s*/g, ', ').replace(/\.\s+/g, ', ').replace(/\.$/, '').toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+// The phone's status bar matches whatever is behind it: the plate on Train,
+// graphite elsewhere.
+function setBarColor() {
+  const onTrain = document.getElementById('main').style.display !== 'none';
+  document.querySelector('meta[name="theme-color"]').content =
+    onTrain ? (TYPE_FIELD[workouts[viewDay].type] || TYPE_FIELD.rest)[0] : '#15171A';
+}
+
+// Let the title scroll away and keep the day buttons and bar on screen.
+function pinHeader() {
+  const shell = document.querySelector('.sticky-shell'), stick = document.getElementById('hdrStick');
+  if (shell.offsetHeight) shell.style.top = -(stick.getBoundingClientRect().top - shell.getBoundingClientRect().top) + 'px';
+}
+window.addEventListener('resize', pinHeader);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(pinHeader);
+
+// A bar seen from the side: one plate per exercise, biggest first, filling from
+// the floor up as its sets are done.
+function drawBarbell(day) {
+  const svg = document.getElementById('barbell'), SN = 'http://www.w3.org/2000/svg';
+  svg.textContent = '';
+  const add = a => { const r = document.createElementNS(SN, 'rect'); Object.entries(a).forEach(([k, v]) => r.setAttribute(k, v)); svg.appendChild(r); };
+  const n = day.exercises.length, step = Math.min(29, 218 / Math.max(1, n)), w = step - 3;
+  add({ x: 0, y: 20, width: 250, height: 6, rx: 3, fill: 'currentColor', opacity: .55 });
+  add({ x: 16, y: 13, width: 6, height: 20, rx: 2, fill: 'currentColor' });
+  day.exercises.forEach((e, i) => {
+    const h = Math.max(24, 46 - i * 3), x = 25 + i * step, y = 23 - h / 2, f = Math.min(1, getDone(e.id) / e.sets);
+    add({ x, y, width: w, height: h, rx: 4, fill: 'var(--field)' });
+    add({ x, y, width: w, height: h, rx: 4, fill: 'currentColor', opacity: .3 });
+    if (f > 0) add({ x, y: y + h * (1 - f), width: w, height: h * f, rx: Math.min(4, h * f / 2), fill: 'currentColor' });
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2158,6 +2265,7 @@ function renderMain() {
   const main = document.getElementById('main');
   const fab  = document.getElementById('fabWrap');
   main.textContent = '';
+  document.getElementById('refCards').textContent = '';
   // Train can redraw while another tab is showing (a restore, a deleted session);
   // its add/reset buttons must only appear on Train itself.
   const onTrain = main.style.display !== 'none';
@@ -2178,16 +2286,16 @@ function renderWorkoutDay(container, day) {
   const totalS   = exs.reduce((a,e) => a+e.sets, 0);
   const doneAll  = exs.length > 0 && exs.every(e => getDone(e.id) >= e.sets);
 
-  container.appendChild(buildOverloadCard());
-  const muscleCard = buildMuscleCard(day.type);
-  if (muscleCard) container.appendChild(muscleCard);
   if (doneAll) container.appendChild(buildCompleteBanner(exs.length + ' exercises \xb7 ' + totalS + ' total sets'));
-  exs.forEach(ex => container.appendChild(buildCard(ex)));
+  exs.forEach(ex => container.appendChild(buildCard(ex)));   // lifts first; reference below them
+  // Add and Reset sit under the last lift, where they can't cover a card.
+  const muscleCard = buildMuscleCard(day.type), ref = document.getElementById('refCards');
+  [muscleCard, buildWeeklyCard(), buildOverloadCard()].forEach(c => c && ref.appendChild(c));
 }
 
 function buildCompleteBanner(sub) {
   const wrap = document.createElement('div'); wrap.className = 'complete-banner';
-  const t    = document.createElement('div'); t.className = 'complete-title'; t.textContent = 'Workout Complete 🔥';
+  const t    = document.createElement('div'); t.className = 'complete-title'; t.textContent = 'Workout complete';
   const s    = document.createElement('div'); s.className = 'complete-sub';   s.textContent = sub;
   wrap.appendChild(t); wrap.appendChild(s);
   return wrap;
@@ -2211,8 +2319,8 @@ function buildCard(ex) {
 
   const nameEl = document.createElement('div'); nameEl.className = 'card-name'; nameEl.textContent = ex.name;
   left.appendChild(nameEl);
-  if (ex.notes) {
-    const noteEl = document.createElement('div'); noteEl.className = 'card-note'; noteEl.textContent = ex.notes;
+  if (noteOf(ex)) {
+    const noteEl = document.createElement('div'); noteEl.className = 'card-note'; noteEl.textContent = noteOf(ex);
     left.appendChild(noteEl);
   }
 
@@ -2221,7 +2329,7 @@ function buildCard(ex) {
   const editBtn = document.createElement('button');
   editBtn.className = 'card-edit-btn' + (editing ? ' on' : '');
   editBtn.dataset.tog = ex.id;
-  editBtn.textContent = '✏';
+  editBtn.textContent = 'Edit'; editBtn.setAttribute('aria-label', 'Edit ' + ex.name);
 
   right.appendChild(srEl); right.appendChild(editBtn);
   top.appendChild(left);   top.appendChild(right);
@@ -2230,7 +2338,8 @@ function buildCard(ex) {
   // dots + weight chip row
   const dotsRow = document.createElement('div'); dotsRow.className = 'card-dots';
   for (let i = 0; i < ex.sets; i++) {
-    const dot = document.createElement('div');
+    const dot = document.createElement('button');
+    dot.setAttribute('aria-label', 'Set ' + (i + 1)); dot.setAttribute('aria-pressed', String(i < done));
     dot.className = 'dot' + (i < done ? ' done' : '');
     dot.dataset.ex = ex.id;
     dot.dataset.i  = String(i);
@@ -2326,11 +2435,11 @@ function buildCard(ex) {
     if (timer.secs <= 10) restBtn.classList.add('warn');
   }
 
-  const rIcon = document.createElement('span'); rIcon.className = 'rest-icon'; rIcon.textContent = '⏱';
+  const rIcon = document.createElement('span'); rIcon.className = 'rest-icon'; rIcon.innerHTML = ICON.clock;
   const rText = document.createElement('span'); rText.className = 'rest-text';
   rText.textContent = (timer.active && timer.forExId === ex.id)
     ? Math.floor(timer.secs/60) + ':' + String(timer.secs%60).padStart(2,'0')
-    : 'REST 90S';
+    : 'Rest 90 s';
   restBtn.appendChild(rIcon); restBtn.appendChild(rText);
 
   // edit form first, then rest button always last at bottom
@@ -2372,7 +2481,7 @@ function buildEditForm(ex) {
     ['reps','Reps',ex.reps,'',{mono:true}],
     ['weight','Weight',ex.weight,'',{mono:true,placeholder:'135 lbs'}],
   ]));
-  form.appendChild(makeRow([['notes','Notes',ex.notes,'x2',{placeholder:'Optional cue'}]]));
+  form.appendChild(makeRow([['notes','Notes',noteOf(ex),'x2',{placeholder:'Optional cue'}]]));
 
   const acts   = document.createElement('div'); acts.className='ef-actions';
   const btnDel = document.createElement('button'); btnDel.className='btn-del';  btnDel.dataset.del=ex.id; btnDel.textContent='Delete';
@@ -2389,13 +2498,6 @@ function renderRestDay(container, day) {
   const isDone  = items.filter(r=>getDone(r.id)).length;
   const allDone = isDone===items.length && items.length>0;
   const isToday = isLiveDay();
-
-  const hero = document.createElement('div'); hero.className='rest-hero';
-  const ico  = document.createElement('div'); ico.className='rest-hero-icon';  ico.textContent='🌿';
-  const ttl  = document.createElement('div'); ttl.className='rest-title'; ttl.textContent='FULL REST';
-  const sub  = document.createElement('div'); sub.className='rest-sub';   sub.textContent='Recover. Eat. Sleep.';
-  hero.appendChild(ico); hero.appendChild(ttl); hero.appendChild(sub);
-  container.appendChild(hero);
 
   if (allDone) container.appendChild(buildCompleteBanner('Recovery complete'));
 
@@ -2418,15 +2520,16 @@ function renderRestDay(container, day) {
 
   // tip cards
   const tips = [
-    {label:'Sleep is Training',  labelClass:'gold', body:'7-9 hours is when growth hormone peaks. This is when your body actually builds muscle.'},
-    {label:'Protein Still Matters', labelClass:'gold', body:"Don’t drop intake on rest days. Muscle repairs around the clock."},
-    {label:'Recovery Is Training',  labelClass:'rust', body:'Sleep, protein, hydration — the trifecta. Miss any one and you leave gains on the table.'},
+    {label:'Sleep protects muscle', labelClass:'', body:'Aim for 7 hours or more. In a small trial of people eating less to lose weight, 5½ hours in bed instead of 8½ meant less fat lost and more lean mass lost.',
+     src:'Nedeltcheva and colleagues, 2010', url:'https://doi.org/10.7326/0003-4819-153-7-201010050-00006'},
+    {label:'Eat the same protein as a training day', labelClass:'', body:'Muscle is still repairing, so keep to your protein target.'},
   ];
   tips.forEach(t => {
     const card  = document.createElement('div'); card.className='tip-card';
-    const label = document.createElement('div'); label.className='tip-label '+t.labelClass; label.textContent=t.label.toUpperCase();
+    const label = document.createElement('div'); label.className='tip-label '+t.labelClass; label.textContent=t.label;
     const body  = document.createElement('div'); body.className='tip-body';   body.textContent=t.body;
     card.appendChild(label); card.appendChild(body);
+    if (t.url) { const a = document.createElement('a'); a.className = 'rule-src'; a.href = t.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.src; card.appendChild(a); }
     container.appendChild(card);
   });
 }
@@ -2558,6 +2661,7 @@ function updateSetsBar() {
   const total=day.exercises.reduce((a,e)=>a+e.sets,0);
   const done =day.exercises.reduce((a,e)=>a+Math.min(getDone(e.id),e.sets),0);
   document.getElementById('setsCount').textContent=done+' / '+total;
+  drawBarbell(day);
 }
 
 // ─── ONE-TAP REPS ───────────────────────────────────────────────
@@ -2785,41 +2889,17 @@ function buildBodySVG(muscleHighlights, view) {
     return e;
   }
 
-  const bg = '#141210', st = '#282420', sw = '0.7';
-  const base = {fill:bg, stroke:st, 'stroke-width':sw};
-
-  // ── body silhouette ──────────────────────────────────────────
-  [
-    el('ellipse', {...base, cx:40, cy:9,   rx:9,  ry:9}),                     // head
-    el('rect',    {...base, x:36, y:17,    width:8,  height:7,  rx:2}),       // neck
-    el('ellipse', {...base, cx:22, cy:28,  rx:9,  ry:6}),                     // L shoulder
-    el('ellipse', {...base, cx:58, cy:28,  rx:9,  ry:6}),                     // R shoulder
-    el('rect',    {...base, x:25, y:23,    width:30, height:53, rx:5}),       // torso
-    el('rect',    {...base, x:9,  y:24,    width:13, height:42, rx:6}),       // L upper arm
-    el('rect',    {...base, x:58, y:24,    width:13, height:42, rx:6}),       // R upper arm
-    el('rect',    {...base, x:10, y:63,    width:11, height:30, rx:5}),       // L forearm
-    el('rect',    {...base, x:59, y:63,    width:11, height:30, rx:5}),       // R forearm
-    el('path',    {...base, d:'M23 76 L21 93 L37 94 L40 92 L43 94 L59 93 L57 76Z'}), // hip
-    el('rect',    {...base, x:22, y:91,    width:15, height:40, rx:6}),       // L thigh
-    el('rect',    {...base, x:43, y:91,    width:15, height:40, rx:6}),       // R thigh
-    el('rect',    {...base, x:23, y:128,   width:13, height:30, rx:5}),       // L shin
-    el('rect',    {...base, x:44, y:128,   width:13, height:30, rx:5}),       // R shin
-  ].forEach(e => svg.appendChild(e));
-
-  // view label
-  svg.appendChild(el('text', {x:40,y:160,'text-anchor':'middle',fill:'#2C2922',
-    'font-size':5.5,'font-family':'"DM Mono",monospace'}, view.toUpperCase()));
-
-  // ── muscle highlights ─────────────────────────────────────────
+  const both = (d, attrs) => {   // the drawn half and its mirror image
+    svg.appendChild(el('path', { d, ...attrs }));
+    svg.appendChild(el('path', { d, ...attrs, transform: 'matrix(-1 0 0 1 80 0)' }));
+  };
+  both(BODY_HALF, { fill: '#3A4047' });
   const defs = MUSCLE_DEFS[view] || {};
-  Object.entries(muscleHighlights).forEach(([muscle, style]) => {
-    const shapes = defs[muscle];
-    if (!shapes) return;
-    shapes.forEach(s => svg.appendChild(
-      el('ellipse', {cx:s.cx, cy:s.cy, rx:s.rx, ry:s.ry,
-        fill:style.color, opacity:String(style.opacity)})
-    ));
+  Object.keys(defs).forEach(m => { if (!muscleHighlights[m]) both(defs[m], { fill: '#4A515A' }); });
+  Object.entries(muscleHighlights).forEach(([m, style]) => {
+    if (defs[m]) both(defs[m], { fill: style.color, opacity: String(style.opacity) });
   });
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', view === 'front' ? 'Front of the body' : 'Back of the body');
 
   return svg;
 }
@@ -2831,14 +2911,14 @@ function buildBodySVG(muscleHighlights, view) {
 function buildMuscleCard(dayType) {
   const focus = DAY_MUSCLE_FOCUS[dayType];
   if (!focus) return null;
-  const color = TYPE_COLOR[dayType] || '#C9A84C';
+  const color = TYPE_COLOR[dayType] || TYPE_COLOR.push;
 
   const card = document.createElement('div'); card.className = 'muscle-card';
 
   const hdr = document.createElement('div'); hdr.className = 'muscle-card-hdr';
-  const ttl = document.createElement('div'); ttl.className = 'muscle-card-title'; ttl.textContent = 'MUSCLES WORKED';
+  const ttl = document.createElement('div'); ttl.className = 'muscle-card-title'; ttl.textContent = 'Muscles worked';
   const tag = document.createElement('div'); tag.className = 'muscle-card-tag';
-  tag.textContent = dayType.toUpperCase() + ' DAY';
+  tag.textContent = '';
   hdr.appendChild(ttl); hdr.appendChild(tag);
   card.appendChild(hdr);
 
@@ -2892,10 +2972,10 @@ function calcMuscleVolume(history) {
 }
 
 const MUSCLE_BASE_COLORS = {
-  chest:'#C9A84C', frontDelt:'#C9A84C', biceps:'#BFBDB3', core:'#C8552A',
-  quads:'#C8552A', calves:'#9A9890', traps:'#BFBDB3', rhomboids:'#BFBDB3',
-  lats:'#BFBDB3', rearDelt:'#BFBDB3', triceps:'#C9A84C', glutes:'#C8552A',
-  hamstrings:'#C8552A',
+  chest:TYPE_COLOR.push, frontDelt:TYPE_COLOR.push, biceps:TYPE_COLOR.pull, core:TYPE_COLOR.legs,
+  quads:TYPE_COLOR.legs, calves:TYPE_COLOR.legs, traps:TYPE_COLOR.pull, rhomboids:TYPE_COLOR.pull,
+  lats:TYPE_COLOR.pull, rearDelt:TYPE_COLOR.pull, triceps:TYPE_COLOR.push, glutes:TYPE_COLOR.legs,
+  hamstrings:TYPE_COLOR.legs,
 };
 
 function volumeToHighlights(volumes, view) {
@@ -2905,7 +2985,7 @@ function volumeToHighlights(volumes, view) {
   Object.keys(def).forEach(m => {
     if ((volumes[m] || 0) > 0) {
       h[m] = {
-        color:   MUSCLE_BASE_COLORS[m] || '#C9A84C',
+        color:   MUSCLE_BASE_COLORS[m] || TYPE_COLOR.push,
         opacity: Math.max(0.15, Math.min(0.85, volumes[m] / max * 0.85 + 0.1)),
       };
     }
@@ -2934,7 +3014,7 @@ function getStrengthHistory(history, exerciseName) {
 
 function buildStrengthChart(points, color) {
   const SN = 'http://www.w3.org/2000/svg';
-  const W = 300, H = 76, PL = 34, PR = 10, PT = 6, PB = 18;
+  const W = 300, H = 96, PL = 34, PR = 24, PT = 16, PB = 20;
   const iW = W-PL-PR, iH = H-PT-PB;
   const n  = points.length;
 
@@ -2960,10 +3040,10 @@ function buildStrengthChart(points, color) {
   // grid + y labels (3 ticks)
   [0, 0.5, 1].forEach(t => {
     const y = PT + iH - t*iH;
-    svg.appendChild(el('line', {x1:PL, y1:y, x2:W-PR, y2:y, stroke:'#1E1C18', 'stroke-width':0.6}));
+    svg.appendChild(el('line', {x1:PL, y1:y, x2:W-PR, y2:y, stroke:'#434A52', 'stroke-width':0.6}));
     const lv = Math.round(minW + t*(maxW-minW));
-    svg.appendChild(el('text', {x:PL-3, y:y+2.5, 'text-anchor':'end', fill:'#3A3730',
-      'font-size':6, 'font-family':'"DM Mono",monospace'}, String(lv)));
+    svg.appendChild(el('text', {x:PL-3, y:y+2.5, 'text-anchor':'end', fill:'#B1B8BF',
+      'font-size':10, 'font-family':'Barlow, sans-serif'}, String(lv)));
   });
 
   // area
@@ -2980,17 +3060,89 @@ function buildStrengthChart(points, color) {
   [0, Math.floor(n/2), n-1].filter((v,i,a) => a.indexOf(v)===i).forEach(i => {
     const d   = new Date(points[i].date + 'T12:00:00');
     const lbl = (d.getMonth()+1) + '/' + d.getDate();
-    svg.appendChild(el('text', {x:xp(i), y:H-4, 'text-anchor':'middle', fill:'#3A3730',
-      'font-size':5.5, 'font-family':'"DM Mono",monospace'}, lbl));
+    svg.appendChild(el('text', {x:xp(i), y:H-4, 'text-anchor':'middle', fill:'#B1B8BF',
+      'font-size':10, 'font-family':'Barlow, sans-serif'}, lbl));
   });
 
   // latest weight label
   const last = points[n-1];
   svg.appendChild(el('text', {x:xp(n-1), y:yp(last.weight)-5, 'text-anchor':'middle',
-    fill:color, 'font-size':7.5, 'font-family':'"DM Mono",monospace', 'font-weight':'bold'},
+    fill:color, 'font-size':11, 'font-family':'Barlow, sans-serif', 'font-weight':'bold'},
     last.weight + ' lbs'));
 
   return svg;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  WEEKLY SETS: does the plan give each muscle enough?
+// ═══════════════════════════════════════════════════════════════
+
+// The American College of Sports Medicine's 2026 position stand: 10 or more sets a
+// week per muscle for size, and two or more sessions a week for strength.
+const WEEK_SETS_MIN = 10, WEEK_DAYS_MIN = 2;
+// Core isn't listed: the plan trains it for control, not size.
+const WEEK_MUSCLES = [
+  ['Chest', ['chest']], ['Back', ['lats', 'rhomboids']], ['Shoulders', ['frontDelt', 'rearDelt']], ['Biceps', ['biceps']], ['Triceps', ['triceps']],
+  ['Quads', ['quads']], ['Hamstrings', ['hamstrings']], ['Glutes', ['glutes']], ['Calves', ['calves']],
+];
+
+// Pure: the week's plan → sets and training days per muscle. Only lifts that
+// mainly train a muscle count toward it; a bench press isn't a triceps set.
+function weeklySets(plan) {
+  return WEEK_MUSCLES.map(([label, keys]) => {
+    let sets = 0; const days = new Set();
+    plan.forEach((d, i) => (d.type === 'rest' ? [] : d.exercises || []).forEach(e => {
+      const m = EXERCISE_MUSCLES[e.name];
+      if (m && m.primary.some(k => keys.includes(k))) { sets += e.sets; days.add(i); }
+    }));
+    return { label, sets, days: days.size, ok: sets >= WEEK_SETS_MIN && days.size >= WEEK_DAYS_MIN };
+  });
+}
+
+// The usual gap is one leg day a week. These spread more leg work over Friday and
+// Saturday, using lifts the plan already sets weights for.
+const LEG_TOPUP = [
+  { day: 5, name: 'Bulgarian Split Squat', sets: 3, reps: '8 ea', trains: 'Quads and glutes' },
+  { day: 5, name: 'Standing Calf Raise', sets: 3, reps: '15-20', trains: 'Calves' },
+  { day: 6, name: 'Leg Curl (Lying)',    sets: 3, reps: '12',    trains: 'Hamstrings' },
+  { day: 6, name: 'Standing Calf Raise', sets: 3, reps: '15-20', trains: 'Calves' },
+];
+// Pure: which of those this plan still needs.
+function legTopUp(plan) {
+  const short = new Set(weeklySets(plan).filter(m => !m.ok).map(m => m.label));
+  return LEG_TOPUP.filter(t => t.trains.split(' and ').some(m => short.has(m.charAt(0).toUpperCase() + m.slice(1))) && plan[t.day] && plan[t.day].type !== 'rest' &&
+    !plan[t.day].exercises.some(e => e.name === t.name));
+}
+function addLegWork() {
+  const before = undoSnapshot(true), add = legTopUp(workouts);
+  add.forEach(t => workouts[t.day].exercises.push({ id: 'c' + (nextId++), name: t.name, sets: t.sets, reps: t.reps, weight: '', notes: '' }));
+  saveAll(); renderHeader(); renderMain();
+  offerUndo(add.length + ' exercises added', before);
+}
+
+function buildWeeklyCard() {
+  const card = mk('section', 'week-card'), rows = weeklySets(workouts), short = rows.filter(r => !r.ok), top = Math.max(20, ...rows.map(r => r.sets));
+  card.appendChild(mk('h2', 'week-title', short.length ? short.map(r => r.label).join(', ').replace(/, ([^,]*)$/, ' and $1') + (short.length === 1 ? ' needs' : ' need') + ' more work'
+                                                       : 'Every muscle gets enough work'));
+  card.appendChild(mk('p', 'week-sub', 'Planned sets a week. The line marks ' + WEEK_SETS_MIN + ', the least recommended for size, spread over ' + WEEK_DAYS_MIN + ' or more days.'));
+  rows.forEach(r => {
+    const row = mk('div', 'week-row' + (r.ok ? '' : ' is-short'));
+    row.appendChild(mk('span', 'week-lbl', r.label));
+    const bar = mk('span', 'week-bar'), fill = mk('i'), line = mk('b');
+    fill.style.width = (r.sets / top * 100) + '%'; line.style.left = (WEEK_SETS_MIN / top * 100) + '%';
+    bar.appendChild(fill); bar.appendChild(line); row.appendChild(bar);
+    row.appendChild(mk('span', 'week-val', r.sets + ' sets, ' + r.days + (r.days === 1 ? ' day' : ' days')));
+    card.appendChild(row);
+  });
+  const add = legTopUp(workouts);
+  if (add.length) {
+    const on = i => add.filter(t => t.day === i).map(t => t.sets + ' sets of ' + t.name).join(' and ');
+    const parts = [5, 6].filter(i => on(i)).map(i => sentence(workouts[i].dayName) + ': ' + on(i));
+    card.appendChild(mk('p', 'week-sub', 'One way to fix it. ' + parts.join('. ') + '.'));
+    const btn = mk('button', 'week-add', 'Add this leg work'); btn.id = 'addLegWork';
+    btn.addEventListener('click', addLegWork); card.appendChild(btn);
+  }
+  return card;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3001,10 +3153,9 @@ function buildOverloadCard() {
   const card  = document.createElement('div'); card.className = 'overload-card';
   const hdr   = document.createElement('div'); hdr.className  = 'overload-hdr';
   const left  = document.createElement('div'); left.className = 'overload-hdr-left';
-  const pill  = document.createElement('span'); pill.className = 'overload-pill';  pill.textContent = 'OVERLOAD';
-  const title = document.createElement('span'); title.className = 'overload-hdr-title'; title.textContent = 'RULES';
-  left.appendChild(pill); left.appendChild(title);
-  const chev  = document.createElement('span'); chev.className = 'overload-chevron'; chev.textContent = '▼';
+  const title = document.createElement('span'); title.className = 'overload-hdr-title'; title.textContent = 'How this plan works';
+  left.appendChild(title);
+  const chev  = document.createElement('span'); chev.className = 'overload-chevron'; chev.textContent = 'Show';
   hdr.appendChild(left); hdr.appendChild(chev);
   card.appendChild(hdr);
 
@@ -3014,11 +3165,15 @@ function buildOverloadCard() {
     const rt = document.createElement('div'); rt.className = 'overload-rule-title'; rt.textContent = rule.title;
     const rb = document.createElement('div'); rb.className = 'overload-rule-body';  rb.textContent = rule.body;
     r.appendChild(rt); r.appendChild(rb);
+    if (rule.url) {
+      const a = document.createElement('a'); a.className = 'rule-src'; a.href = rule.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = rule.src;
+      r.appendChild(a);
+    }
     body.appendChild(r);
   });
 
   const calcBtn = document.createElement('button'); calcBtn.className = 'overload-calc-btn';
-  calcBtn.textContent = '⚡ WEIGHT CALCULATOR — WEEK ' + calcWeek + ' OF 12';
+  calcBtn.textContent = 'Weight calculator, week ' + calcWeek + ' of 12';
   calcBtn.addEventListener('click', e => {
     e.stopPropagation();
     renderCalcSheet();
@@ -3027,7 +3182,7 @@ function buildOverloadCard() {
   body.appendChild(calcBtn);
   card.appendChild(body);
 
-  hdr.addEventListener('click', () => card.classList.toggle('open'));
+  hdr.addEventListener('click', () => { chev.textContent = card.classList.toggle('open') ? 'Hide' : 'Show'; });
   return card;
 }
 
@@ -3158,7 +3313,7 @@ function renderCalcSheet() {
   const container = document.getElementById('calcBody');
   container.textContent = '';
 
-  const lbl = document.createElement('div'); lbl.className = 'calc-lbl'; lbl.textContent = 'CURRENT WEEK';
+  const lbl = document.createElement('div'); lbl.className = 'calc-lbl'; lbl.textContent = 'Current week';
   container.appendChild(lbl);
 
   const weekRow = document.createElement('div'); weekRow.className = 'calc-week-row';
@@ -3177,18 +3332,18 @@ function renderCalcSheet() {
 
   const wi = weekInfo(calcWeek), isDeloadWeek = wi.deload;
   const banner = document.createElement('div'); banner.className = 'calc-phase-banner';
-  banner.style.color      = isDeloadWeek ? 'var(--rust)' : 'var(--day-color)';
-  banner.style.background = isDeloadWeek ? 'rgba(200,85,42,.07)' : 'color-mix(in srgb, var(--day-color) 7%, transparent)';
-  banner.style.borderColor= isDeloadWeek ? 'rgba(200,85,42,.2)' : 'color-mix(in srgb, var(--day-color) 20%, transparent)';
+  banner.style.color      = isDeloadWeek ? 'var(--deload)' : 'var(--day-color)';
+  banner.style.background = isDeloadWeek ? 'color-mix(in srgb, var(--deload) 10%, transparent)' : 'color-mix(in srgb, var(--day-color) 7%, transparent)';
+  banner.style.borderColor= isDeloadWeek ? 'color-mix(in srgb, var(--deload) 40%, transparent)' : 'color-mix(in srgb, var(--day-color) 20%, transparent)';
   banner.textContent = isDeloadWeek
-    ? 'DELOAD — WEEK ' + wi.week + ' — 65% of your Phase ' + wi.phase.n + ' weight, focus on form'
-    : 'PHASE ' + wi.phase.n + ' — WEEKS ' + wi.phase.weeks + ' — ' + wi.phase.name + ': ' + wi.phase.aim;
+    ? 'Lighter week ' + wi.week + ': 65% of your phase ' + wi.phase.n + ' weight, focus on form'
+    : 'Phase ' + wi.phase.n + ', weeks ' + wi.phase.weeks + '. ' + wi.phase.name + ': ' + wi.phase.aim;
   container.appendChild(banner);
   const note = document.createElement('div'); note.className = 'plan-note'; note.textContent = PLAN_LIMIT_NOTE;
   container.appendChild(note);
 
   const thdr = document.createElement('div'); thdr.className = 'calc-table-hdr';
-  [['EXERCISE','flex:1'],['START WT','width:62px;text-align:center'],['TARGET','width:60px;text-align:right']].forEach(([t,s]) => {
+  [['Exercise','flex:1'],['Start','width:62px;text-align:center'],['Target','width:60px;text-align:right']].forEach(([t,s]) => {
     const sp = document.createElement('span'); sp.textContent = t; sp.style.cssText = s;
     thdr.appendChild(sp);
   });
@@ -3274,11 +3429,11 @@ function renderMeal() {
 
   const hdr = document.createElement('div'); hdr.className = 'meal-header';
   const ttl = document.createElement('div'); ttl.className = 'meal-title';
-  ttl.textContent = mealSubView === 'plan' ? 'MEAL PLAN' : 'GROCERIES';
+  ttl.textContent = mealSubView === 'plan' ? 'Meal plan' : 'Groceries';
   const sub = document.createElement('div'); sub.className = 'meal-sub';
   const planSum = k => MEAL_PLAN.reduce((a, m) => a + (m[k] || 0), 0);
   sub.textContent = mealSubView === 'plan'
-    ? '~' + planSum('kcal').toLocaleString() + ' KCAL \xb7 ' + planSum('protein') + 'G PROTEIN \xb7 DAILY' : 'WEEKLY SHOPPING LIST';
+    ? 'About ' + planSum('kcal').toLocaleString() + ' calories and ' + planSum('protein') + ' g of protein a day' : 'One week of the meal plan';
   hdr.appendChild(ttl); hdr.appendChild(sub);
   container.appendChild(hdr);
 
@@ -3286,7 +3441,7 @@ function renderMeal() {
   ['plan','grocery'].forEach(view => {
     const btn = document.createElement('button');
     btn.className = 'meal-toggle-btn' + (mealSubView === view ? ' active' : '');
-    btn.textContent = view === 'plan' ? 'MEAL PLAN' : 'GROCERIES';
+    btn.textContent = view === 'plan' ? 'Meal plan' : 'Groceries';
     btn.addEventListener('click', () => { mealSubView = view; renderMeal(); });
     tog.appendChild(btn);
   });
@@ -3314,19 +3469,21 @@ function renderMeal() {
       const meta = document.createElement('div'); meta.className = 'meal-card-meta';
       const k = document.createElement('span'); k.className = 'accent'; k.textContent = meal.kcal + ' kcal';
       const br= document.createElement('br');
-      const p = document.createElement('span'); p.className = 'accent'; p.textContent = meal.protein + 'g protein';
+      const p = document.createElement('span'); p.className = 'accent'; p.textContent = meal.protein + ' g protein';
       meta.appendChild(k); meta.appendChild(br); meta.appendChild(p);
       ch.appendChild(nm); ch.appendChild(meta);
       card.appendChild(ch);
       meal.items.forEach(item => {
         const row = document.createElement('div'); row.className = 'meal-item';
         const n   = document.createElement('div'); n.className = 'meal-item-name'; n.textContent = item.name;
-        const q   = document.createElement('div'); q.className = 'meal-item-qty';  q.textContent = item.qty;
+        const q   = document.createElement('div'); q.className = 'meal-item-qty';  q.textContent = item.kcal + ' kcal, ' + item.protein + ' g';
+        const amt = document.createElement('span'); amt.className = 'meal-item-amt'; amt.textContent = item.qty; n.appendChild(amt);
         row.appendChild(n); row.appendChild(q);
         card.appendChild(row);
       });
       container.appendChild(card);
     });
+    container.appendChild(mk('p', 'meal-src', 'Values are for the amounts shown, from USDA FoodData Central. Protein powder varies by brand.'));
 
   } else {
     GROCERY_DATA.forEach(section => {
@@ -3351,7 +3508,7 @@ function renderMeal() {
     });
 
     const clearBtn = document.createElement('button'); clearBtn.className = 'grocery-clear-btn';
-    clearBtn.textContent = 'CLEAR ALL CHECKS';
+    clearBtn.textContent = 'Clear all checks';
     clearBtn.addEventListener('click', () => { groceryChecked = {}; lsSet('wt-grocery', groceryChecked); renderMeal(); });
     container.appendChild(clearBtn);
   }
@@ -3398,6 +3555,13 @@ const NUTRIENTS = [
 const TARGET_OVER = 1.10;  // 'target' nutrients flag once 10% past the goal
 const LIMIT_WARN  = 0.80;  // 'limit' bars turn amber at 80% of the limit
 const ITEM_HIGH   = 0.20;  // FDA label rule: 20%+ of the daily value in one food is "high"
+// Foods are judged against the label's daily values, not the user's own limits, so
+// "high" means the same thing whatever their calorie target is.
+const DAILY_VALUE = { sodium: 2300, addedSugar: 50, satFat: 20 };
+// US Dietary Guidelines 2025–2030: no added sugar is recommended, and a meal should
+// have no more than 10 g. Three meals makes the day's ceiling.
+const ADDED_SUGAR_MAX = 30;
+const ADDED_SUGAR_WHY = 'US Dietary Guidelines 2025–2030: none is best, and no more than 10 g a meal. This is three meals’ worth.';
 const ITEM_HOT    = 0.50;  // half a day's limit in one food gets the red chip
 
 let intakeOffset    = 0;   // 0 = today, -1 = yesterday, …
@@ -3517,7 +3681,7 @@ function bodyPlanFor(p, lbs, calib) {
     kcal, protein, carbs, fat,
     fiber: Math.round(kcal / 1000 * 14),
     sodium: 2300,
-    addedSugar: Math.round(kcal * 0.10 / 4),
+    addedSugar: ADDED_SUGAR_MAX,
     satFat: Math.round(kcal * 0.10 / 9),
   };
 
@@ -3540,7 +3704,7 @@ function bodyPlanFor(p, lbs, calib) {
     carbs: 'The rest of your calories after protein and fat.',
     fiber: '14 g per 1,000 calories (Dietary Guidelines).',
     sodium: 'The Dietary Guidelines limit for adults.',
-    addedSugar: 'Under 10% of calories (Dietary Guidelines).',
+    addedSugar: ADDED_SUGAR_WHY,
     satFat: 'Under 10% of calories (Dietary Guidelines).',
   };
   if (Math.abs(kcal - planKcal) / planKcal > 0.10) why.kcal += ' Your meal plan totals ' + fmtInt(planKcal) + '.';
@@ -3635,10 +3799,10 @@ function mealPlanTargets() {
   // Macros summed from MEAL_PLAN; limits are the FDA daily values on every US label.
   const sum = k => MEAL_PLAN.reduce((a, m) => a + (m[k] || 0), 0);
   const targets = { kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'),
-                    fiber: 28, sodium: 2300, addedSugar: 50, satFat: 20 };
+                    fiber: 28, sodium: 2300, addedSugar: ADDED_SUGAR_MAX, satFat: 20 };
   const fromPlan = 'From your meal plan. Add your weight on the Intake tab to set it from your body.';
   return { targets, why: { kcal: fromPlan, protein: fromPlan, carbs: fromPlan, fat: fromPlan,
-    fiber: 'FDA daily value.', sodium: 'FDA daily value.', addedSugar: 'FDA daily value.', satFat: 'FDA daily value.' } };
+    fiber: 'FDA daily value.', sodium: 'FDA daily value.', addedSugar: ADDED_SUGAR_WHY, satFat: 'FDA daily value.' } };
 }
 
 // Where today's defaults come from: the body when there's enough to go on, else the meal plan.
@@ -3690,8 +3854,8 @@ function nutrientState(n, total, target) {
 function itemFlags(entry, targets) {
   const x = eaten(entry), flags = [];
   NUTRIENTS.forEach(n => {
-    if (n.kind === 'limit' && targets[n.k] > 0) {
-      const pct = x[n.k] / targets[n.k];
+    if (n.kind === 'limit' && DAILY_VALUE[n.k]) {
+      const pct = x[n.k] / DAILY_VALUE[n.k];
       if (pct >= ITEM_HIGH) flags.push({ k: n.k, pct, hot: pct >= ITEM_HOT, text: n.label + ' ' + Math.round(pct * 100) + '%' });
     }
     if (n.kind === 'avoid' && x[n.k] > 0) flags.push({ k: n.k, pct: 99, hot: true, text: 'Trans fat · avoid' });
@@ -3729,7 +3893,7 @@ function renderIntake() {
   // header
   const hdr = mk('div', 'in-hdr');
   const hl = mk('div');
-  hl.appendChild(mk('div', 'meal-title', 'INTAKE'));
+  hl.appendChild(mk('div', 'meal-title', 'Intake'));
   hdr.appendChild(hl);
   const gear = mk('button', 'in-gear', 'Targets'); gear.dataset.act = 'targets';
   hdr.appendChild(gear);
@@ -3765,11 +3929,11 @@ function renderIntake() {
 
   // add actions
   const add = mk('div', 'in-add');
-  [['scan', '📷', 'Scan label', true], ['describe', '✎', 'Describe', true], ['manual', '＋', 'Manual', false]]
+  [['scan', ICON.camera, 'Scan label', true], ['describe', ICON.pencil, 'Describe', true], ['manual', ICON.plus, 'Manual', false]]
     .forEach(([act, ico, text, needsKey]) => {
       const b = mk('button', 'in-add-btn' + (act === 'scan' ? ' primary' : '') + (needsKey && !hasKey ? ' locked' : ''));
       b.dataset.act = act;
-      b.appendChild(mk('span', 'ico', ico)); b.appendChild(mk('span', '', text));
+      const ic = mk('span', 'ico'); ic.innerHTML = ico; b.appendChild(ic); b.appendChild(mk('span', '', text));
       add.appendChild(b);
     });
   c.appendChild(add);
@@ -3997,7 +4161,7 @@ function entryRow(e, targets) {
   main.appendChild(mk('div', 'in-entry-name', e.name));
   const x = eaten(e);
   const meta = mk('div', 'in-entry-meta');
-  meta.appendChild(mk('span', 'in-src', ({ label: 'LABEL', ai: 'EST.', manual: 'MANUAL' })[e.src] || 'MANUAL'));
+  meta.appendChild(mk('span', 'in-src', ({ label: 'Label', ai: 'Estimate', manual: 'Manual' })[e.src] || 'Manual'));
   const parts = [];
   const sv = e.servings > 0 ? e.servings : 1;
   if (sv !== 1) parts.push(fmtServings(sv) + ' × ' + (e.serving || 'serving'));
@@ -4016,7 +4180,7 @@ function entryRow(e, targets) {
   }
   const k = mk('div', 'in-entry-kcal');
   k.appendChild(mk('b', '', fmtN(x.kcal, 'kcal')));
-  k.appendChild(mk('span', '', 'KCAL'));
+  k.appendChild(mk('span', '', 'kcal'));
   row.appendChild(main); row.appendChild(k);
   return row;
 }
@@ -4314,7 +4478,7 @@ function renderIntakeSheet() {
     const fromBody = !!bodyPlan() && !!bodyPlan().targets;
     s.appendChild(mk('div', 'in-sheet-note', fromBody
       ? 'Set from your weight and body fat goal — update those on the Intake tab. Change any number to override it; yours wins until you reset.'
-      : 'Calories and macros come from your meal plan until you add your weight. Limits start at the FDA daily values.'));
+      : 'Calories and macros come from your meal plan until you add your weight. Sodium and saturated fat start at the FDA daily values, added sugar at the US Dietary Guidelines’ 10 g a meal.'));
     const list = mk('div', 'in-tgt-list');
     ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sodium', 'addedSugar', 'satFat'].forEach(k => {
       const n = NUTRIENTS.find(x => x.k === k);
@@ -5006,7 +5170,7 @@ function buildGistSection() {
     const btnRow = document.createElement('div'); btnRow.className = 'gist-btn-row';
 
     const saveBtn = document.createElement('button'); saveBtn.className = 'gist-save-btn';
-    saveBtn.textContent = 'CONNECT & SYNC';
+    saveBtn.textContent = 'Connect and sync';
     saveBtn.addEventListener('click', () => {
       const t = inp.value.trim(); if (!t || saveBtn.disabled) return;
       saveBtn.disabled = true;   // a second tap used to create a second backup
@@ -5016,7 +5180,7 @@ function buildGistSection() {
 
     // Restore — token only, auto-finds the gist
     const restoreBtn = document.createElement('button'); restoreBtn.className = 'gist-restore-btn';
-    restoreBtn.textContent = 'RESTORE';
+    restoreBtn.textContent = 'Restore';
     restoreBtn.title = 'Find & restore backup using token only';
     restoreBtn.addEventListener('click', () => {
       const t = inp.value.trim(); if (!t) { showSyncBar('err', 'Enter your token first'); return; }
@@ -5036,7 +5200,7 @@ function buildGistSection() {
     title.style.marginBottom = '0';
     title.textContent = 'GitHub Backup';
     const connBadge = document.createElement('span');
-    connBadge.style.cssText = 'font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.12em;color:#6fcf6f;text-transform:uppercase';
+    connBadge.style.cssText = 'font-size:14px;font-weight:600;color:var(--in-good)';
     connBadge.textContent = '● Connected';
     titleRow.appendChild(title); titleRow.appendChild(connBadge);
     card.appendChild(titleRow);
@@ -5048,7 +5212,7 @@ function buildGistSection() {
     syncLbl.style.marginBottom = '0';
     syncLbl.textContent = 'Last backed up';
     const syncVal = document.createElement('div'); syncVal.id = 'gistStatusVal';
-    syncVal.style.cssText = 'font-family:"DM Mono",monospace;font-size:11px;color:var(--text)';
+    syncVal.style.cssText = 'font-size:14px;color:var(--text)';
     renderGistStatus(syncVal);
     syncRow.appendChild(syncLbl); syncRow.appendChild(syncVal);
     card.appendChild(syncRow);
@@ -5060,7 +5224,7 @@ function buildGistSection() {
     idLbl.style.marginBottom = '0'; idLbl.textContent = 'Gist ID';
     const idVal = document.createElement('div');
     const storedId = gistId();
-    idVal.style.cssText = 'font-family:"DM Mono",monospace;font-size:9px;color:var(--text-dim);word-break:break-all;text-align:right;max-width:60%';
+    idVal.style.cssText = 'font-size:14px;color:var(--text-dim);word-break:break-all;text-align:right;max-width:60%';
     idVal.textContent = storedId ? storedId.slice(0,16) + '…' : '—';
     idVal.title = storedId || '';
     idRow.appendChild(idLbl); idRow.appendChild(idVal);
@@ -5070,7 +5234,7 @@ function buildGistSection() {
 
     const syncNowBtn = document.createElement('button'); syncNowBtn.className = 'gist-save-btn';
     syncNowBtn.style.fontSize = '15px';
-    syncNowBtn.textContent = 'SYNC NOW';
+    syncNowBtn.textContent = 'Sync now';
     syncNowBtn.addEventListener('click', async () => {
       if (await syncToGist() !== 'conflict') return;
       if (confirm('The backup on GitHub was changed on another device since this phone last synced.\n\n' +
@@ -5081,7 +5245,7 @@ function buildGistSection() {
 
     const restoreBtn = document.createElement('button'); restoreBtn.className = 'gist-restore-btn';
     restoreBtn.style.fontSize = '15px';
-    restoreBtn.textContent = 'RESTORE';
+    restoreBtn.textContent = 'Restore';
     restoreBtn.addEventListener('click', () => restoreFromGist());
     btns.appendChild(restoreBtn);
     card.appendChild(btns);
@@ -5111,12 +5275,12 @@ function buildGistSection() {
   updateCard.appendChild(updateSub);
   const notesBtn = document.createElement('button'); notesBtn.className = 'gist-restore-btn';
   notesBtn.style.cssText = 'font-size:15px;width:100%;margin-bottom:8px';
-  notesBtn.textContent = 'WHAT’S NEW';
+  notesBtn.textContent = 'What’s new';
   notesBtn.addEventListener('click', openReleaseNotes);
   updateCard.appendChild(notesBtn);
   const updateBtn = document.createElement('button'); updateBtn.className = 'gist-save-btn';
   updateBtn.style.fontSize = '15px';
-  updateBtn.textContent = 'CHECK FOR UPDATES';
+  updateBtn.textContent = 'Check for updates';
   updateBtn.addEventListener('click', async () => {
     updateBtn.textContent = 'Clearing cache…';
     try {
@@ -5184,7 +5348,7 @@ document.getElementById('bottomNav').addEventListener('click', e => {
   const mealViewEl   = document.getElementById('mealView');
   const coachViewEl  = document.getElementById('coachView');
   const intakeViewEl = document.getElementById('intakeView');
-  const stickyShell  = document.querySelector('.sticky-shell');
+  const stickyShell  = document.querySelector('.sticky-shell'), refCards = document.getElementById('refCards');
 
   // hide everything first
   main.style.display        = 'none';
@@ -5193,7 +5357,8 @@ document.getElementById('bottomNav').addEventListener('click', e => {
   mealViewEl.classList.remove('show');
   coachViewEl.classList.remove('show');
   intakeViewEl.classList.remove('show');
-  stickyShell.style.display = 'none';
+  stickyShell.style.display = 'none'; refCards.style.display = 'none';
+  window.scrollTo(0, 0);
 
   if (t === 'history') {
     histView.classList.add('show');
@@ -5211,11 +5376,12 @@ document.getElementById('bottomNav').addEventListener('click', e => {
   } else {
     main.style.display        = '';
     fab.style.display         = workouts[viewDay].type === 'rest' ? 'none' : 'flex';
-    stickyShell.style.display = '';
+    stickyShell.style.display = ''; refCards.style.display = '';
     // Redraw on the way in: History edits, a deleted session or a date fix may have
     // changed this day's sets while the tab was hidden.
     renderHeader(); renderMain();
   }
+  setBarColor();
 });
 
 // ═══════════════════════════════════════════════════════════════
@@ -5441,13 +5607,13 @@ function dateFixCard() {
     const row = mk('div', 'datefix-row');
     row.appendChild(mk('span', 'datefix-move', DAYN[weekdayOf(m.from)] + ' ' + fmtShortDate(m.from) + ' → ' + DAYN[weekdayOf(m.to)] + ' ' + fmtShortDate(m.to)));
     const e = m.entry;
-    row.appendChild(mk('span', 'datefix-what', (e.label || e.type || '').toString().toUpperCase() +
+    row.appendChild(mk('span', 'datefix-what', (e.label || e.type || '').toString() +
       (e.type === 'rest' ? '' : ' · ' + (e.doneSets || 0) + '/' + (e.totalSets || 0) + ' sets') +
       (m.mergesInto ? ' · combined with what’s already there' : '')));
     card.appendChild(row);
   });
   const btns = mk('div', 'datefix-btns');
-  const go = mk('button', 'gist-save-btn', 'MOVE ' + (moves.length === 1 ? 'IT' : 'THEM')); go.dataset.datefix = 'apply';
+  const go = mk('button', 'gist-save-btn', 'Move ' + (moves.length === 1 ? 'it' : 'them')); go.dataset.datefix = 'apply';
   const no = mk('button', 'in-link', 'Leave them as they are'); no.dataset.datefix = 'dismiss';
   btns.appendChild(go); btns.appendChild(no); card.appendChild(btns);
   card.addEventListener('click', e => {
@@ -5473,9 +5639,9 @@ function renderHistory() {
   // header
   const hdr = document.createElement('div'); hdr.className = 'hist-header';
   const hdrTop = document.createElement('div'); hdrTop.style.cssText = 'display:flex;align-items:flex-end;justify-content:space-between';
-  const ttl = document.createElement('div'); ttl.className = 'hist-title'; ttl.textContent = 'HISTORY';
+  const ttl = document.createElement('div'); ttl.className = 'hist-title'; ttl.textContent = 'History';
   const ver = document.createElement('button'); ver.className = 'ver-btn' + (hasUnseenRelease() ? ' is-new' : '');
-  ver.textContent = APP_VERSION + (hasUnseenRelease() ? ' · NEW' : '');
+  ver.textContent = APP_VERSION + (hasUnseenRelease() ? ', new' : '');
   ver.setAttribute('aria-label', 'What’s new in ' + APP_VERSION);
   ver.addEventListener('click', openReleaseNotes);
   hdrTop.appendChild(ttl); hdrTop.appendChild(ver);
@@ -5524,7 +5690,7 @@ function renderHistory() {
 
   const hmSection = document.createElement('div'); hmSection.className = 'progress-section';
   const hmLabel   = document.createElement('div'); hmLabel.className = 'progress-sec-label';
-  hmLabel.textContent = 'MUSCLE VOLUME';
+  hmLabel.textContent = 'Muscle volume';
   hmSection.appendChild(hmLabel);
 
   if (!hasVolume) {
@@ -5544,10 +5710,10 @@ function renderHistory() {
 
   // ── strength progression charts ───────────────────────────────
   const KEY_EXERCISES = [
-    {name:'Barbell Bench Press',  color:'#C9A84C'},
-    {name:'Romanian Deadlift',    color:'#C8552A'},
-    {name:'Hip Thrust',           color:'#C8552A'},
-    {name:'Pull-ups / Lat Pulldown', color:'#BFBDB3'},
+    {name:'Barbell Bench Press',  color:TYPE_COLOR.push},
+    {name:'Romanian Deadlift',    color:TYPE_COLOR.legs},
+    {name:'Hip Thrust',           color:TYPE_COLOR.legs},
+    {name:'Pull-ups / Lat Pulldown', color:TYPE_COLOR.pull},
   ];
 
   const chartsWithData = KEY_EXERCISES
@@ -5556,7 +5722,7 @@ function renderHistory() {
 
   const spSection = document.createElement('div'); spSection.className = 'progress-section';
   const spLabel   = document.createElement('div'); spLabel.className   = 'progress-sec-label';
-  spLabel.textContent = 'STRENGTH PROGRESS';
+  spLabel.textContent = 'Strength progress';
   spSection.appendChild(spLabel);
 
   if (chartsWithData.length === 0) {
@@ -5589,7 +5755,7 @@ function renderHistory() {
 
   // ── month groups ──────────────────────────────────────────────
   const hrDiv = document.createElement('div'); hrDiv.className = 'progress-sec-label';
-  hrDiv.textContent = 'WORKOUT LOG';
+  hrDiv.textContent = 'Workout log';
   container.appendChild(hrDiv);
 
   // group by month
@@ -5617,7 +5783,7 @@ function renderHistory() {
 }
 
 function buildHistCard(dateStr, entry) {
-  const color = TYPE_COLOR[entry.type] || '#C9A84C';
+  const color = TYPE_COLOR[entry.type] || TYPE_COLOR.push;
   const d     = new Date(dateStr + 'T12:00:00');
   const day   = d.getDate();
   const mo    = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
@@ -5633,14 +5799,14 @@ function buildHistCard(dateStr, entry) {
   const dateEl = document.createElement('div'); dateEl.className = 'hist-date';
   dateEl.textContent = (isToday ? 'Today, ' : '') + mo + ' ' + day;
   const wdEl   = document.createElement('div'); wdEl.className = 'hist-weekday';
-  wdEl.textContent = wd.toUpperCase() + ' \xb7 ' + entry.dayName;
+  wdEl.textContent = wd;
   dcol.appendChild(dateEl); dcol.appendChild(wdEl);
 
   const badge = document.createElement('span'); badge.className = 'hist-badge b-' + entry.type;
   badge.style.background = 'color-mix(in srgb, ' + color + ' 12%, transparent)';
   badge.style.color       = color;
   badge.style.border      = '1px solid color-mix(in srgb, ' + color + ' 28%, transparent)';
-  badge.textContent = entry.label.toUpperCase();
+  badge.textContent = entry.label;
 
   const pcol = document.createElement('div'); pcol.className = 'hist-progress-col';
   if (entry.type !== 'rest') {
@@ -5970,6 +6136,8 @@ function buildCoachSystemPrompt() {
 
   const wi = weekInfo(calcWeek);
   prompt += `\nTRAINING WEEK: ${wi.week} of 12 — Phase ${wi.phase.n} (${wi.phase.name}: ${wi.phase.aim})${wi.deload ? ' — DELOAD WEEK, 65% of working weight' : ''}\n`;
+  prompt += `\nPLANNED SETS A WEEK, counted by the app from lifts that mainly train each muscle (the American College of Sports Medicine advises at least ${WEEK_SETS_MIN} over ${WEEK_DAYS_MIN} or more days for size): ` +
+    weeklySets(workouts).map(m => `${m.label} ${m.sets} over ${m.days}${m.ok ? '' : ' (short)'}`).join(', ') + `. Use these counts; don't recount.\n`;
   prompt += `\nFULL WEEKLY PLAN:\n`;
   workouts.forEach((w, i) => {
     const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -6009,7 +6177,7 @@ function renderCoachSetup(container) {
   wrap.appendChild(inp);
 
   const btn = document.createElement('button'); btn.className = 'coach-save-btn';
-  btn.textContent = 'ACTIVATE COACH';
+  btn.textContent = 'Start the Coach';
   btn.addEventListener('click', () => {
     const val = inp.value.trim(); if (!val) return;
     coachSaveKey(val); renderCoach();
@@ -6023,11 +6191,11 @@ function renderCoachList(container, key) {
   // header
   const header = document.createElement('div'); header.className = 'coach-header';
   const title = document.createElement('div'); title.className = 'coach-title';
-  title.textContent = 'AI COACH';
+  title.textContent = 'Coach';
   header.appendChild(title);
 
   const changeKeyBtn = document.createElement('button'); changeKeyBtn.className = 'coach-clear-btn';
-  changeKeyBtn.textContent = 'Change Key';
+  changeKeyBtn.textContent = 'Change key';
   changeKeyBtn.addEventListener('click', () => { coachSaveKey(''); renderCoach(); });
   header.appendChild(changeKeyBtn);
   container.appendChild(header);
@@ -6037,7 +6205,7 @@ function renderCoachList(container, key) {
 
   // new chat button
   const newBtn = document.createElement('button'); newBtn.className = 'coach-new-btn';
-  newBtn.textContent = '+ New Chat';
+  newBtn.textContent = 'New chat';
   newBtn.addEventListener('click', () => {
     coachActiveSessionId = 'new';
     renderCoach();
@@ -6047,9 +6215,9 @@ function renderCoachList(container, key) {
   const sessions = coachGetSessions();
   if (sessions.length === 0) {
     const empty = document.createElement('div'); empty.className = 'coach-list-empty';
-    const ico = document.createElement('div'); ico.className = 'coach-empty-icon'; ico.textContent = '🤖';
+    const ico = document.createElement('div'); ico.className = 'coach-empty-icon'; ico.innerHTML = ICON.chat;
     const txt = document.createElement('div'); txt.className = 'coach-empty-text';
-    txt.textContent = 'No chats yet.\nTap New Chat to get started.';
+    txt.textContent = 'No chats yet.\nTap New chat to start one.';
     empty.appendChild(ico); empty.appendChild(txt);
     list.appendChild(empty);
   } else {
@@ -6134,7 +6302,7 @@ function renderCoachChat(container, key) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
   });
   const sendBtn = document.createElement('button'); sendBtn.className = 'coach-send-btn';
-  sendBtn.innerHTML = '&#9650;';
+  sendBtn.innerHTML = ICON.send; sendBtn.setAttribute('aria-label', 'Send');
   sendBtn.addEventListener('click', sendMsg);
   bar.appendChild(inp); bar.appendChild(sendBtn);
   container.appendChild(bar);
@@ -6210,7 +6378,7 @@ function renderCoachChat(container, key) {
         appendCoachBubble(msgsEl, 'ai', text);
       } else {
         const why = data?.error?.message ? data.error.message
-          : status === 401 ? 'Groq rejected your API key. Update it with Change Key.'
+          : status === 401 ? 'Groq rejected your API key. Update it with Change key.'
           : cut ? 'The coach ran out of room before it could answer. Try a shorter question, or start a new chat.'
           : 'No reply came back. Try again.';
         appendCoachBubble(msgsEl, 'ai', '⚠️ ' + why);
@@ -6229,7 +6397,7 @@ function renderCoachChat(container, key) {
 
 function renderCoachEmpty(msgsEl) {
   const wrap = document.createElement('div'); wrap.className = 'coach-empty';
-  const icon = document.createElement('div'); icon.className = 'coach-empty-icon'; icon.textContent = '🤖';
+  const icon = document.createElement('div'); icon.className = 'coach-empty-icon'; icon.innerHTML = ICON.chat;
   const txt = document.createElement('div'); txt.className = 'coach-empty-text';
   txt.textContent = "Your AI coach knows your plan,\nyour weights, and your history.\nAsk anything.";
   wrap.appendChild(icon); wrap.appendChild(txt);

@@ -36,15 +36,15 @@ test('the header date is the date that gets written, for every day pill', async 
     }
     return out;
   });
-  const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-  const DAY = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   for (const { pill, key } of rows) {
     const d = new Date(key + 'T12:00:00');
     expect(pill).toBe(DAY[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate());
     expect(key <= '2026-06-17', `${pill} must not point at a future date`).toBe(true);
   }
   // Tapping FRI on a Wednesday means last Friday, not the coming one.
-  expect(rows[5]).toEqual({ pill: 'FRI, JUN 12', key: '2026-06-12' });
+  expect(rows[5]).toEqual({ pill: 'Fri, Jun 12', key: '2026-06-12' });
 });
 
 test('a pill still resolves correctly across the DST change', async ({ app, page }) => {

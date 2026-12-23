@@ -25,7 +25,7 @@ test.describe('Train', () => {
     await page.click('#resetNo');
     await page.click('.day-pill[data-day="1"]');
     await page.click('#fabReset');
-    await expect(page.locator('#resetSub')).toHaveText('Clear all logged sets for MON, JUN 15?');
+    await expect(page.locator('#resetSub')).toHaveText('Clear all logged sets for Mon, Jun 15?');
   });
 
   test('the end of a rest beeps and says so, not just a vibration iPhones ignore', async ({ app, page }) => {
@@ -38,10 +38,10 @@ test.describe('Train', () => {
     await dot(page, 0, 0).click();
     await page.clock.runFor(91_000);
     const btn = page.locator('[data-card]').first().locator('.rest-btn');
-    await expect(btn).toHaveText(/REST OVER/);
+    await expect(btn).toHaveText(/Rest over/);
     expect(await page.evaluate(() => window.__beeps)).toBe(3);
     await page.clock.runFor(4_500);
-    await expect(btn).toHaveText(/REST 90S/);
+    await expect(btn).toHaveText(/Rest 90 s/);
   });
 
   test('all seven day pills fit on the phone', async ({ app, page }) => {
@@ -51,9 +51,9 @@ test.describe('Train', () => {
     for (const right of boxes) expect(right).toBeLessThanOrEqual(390);
   });
 
-  test('the rest button’s ⏱ is its small size, not the rest day’s 🌿', async ({ app, page }) => {
+  test('the rest button’s clock is a visible 20px drawing', async ({ app, page }) => {
     await app.open();
-    expect(await page.locator('.rest-btn .rest-icon').first().evaluate(e => getComputedStyle(e).fontSize)).toBe('13px');
+    expect(await page.locator('.rest-btn .rest-icon svg').first().evaluate(e => getComputedStyle(e).width)).toBe('20px');
   });
 });
 
@@ -88,7 +88,7 @@ test.describe('History', () => {
       body: JSON.stringify({ id: 'g1', updated_at: 'T0', files: { 'workout-data.json': { content: JSON.stringify({ 'wt-history': hist }) } } }) }));
     await app.tab('history');
     await expect(page.locator('.hist-card')).toHaveCount(0);
-    await page.getByRole('button', { name: 'RESTORE', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(page.locator('#syncMsg')).toHaveText('✓ Restored from GitHub');
     await expect(page.locator('.hist-card')).toHaveCount(1);
   });

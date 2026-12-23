@@ -20,7 +20,7 @@ test.describe('the calculation', () => {
     expect(p.targets.kcal).toBe(2290);
     expect(p.goalLbs).toBeCloseTo(169.88, 1);   // 144.4 / 0.85
     expect(p.weeks).toBe(22);                    // 20.1 lbs at ~0.95 lb/week
-    expect(p.targets).toMatchObject({ protein: 170, fat: 64, carbs: 259, fiber: 32, addedSugar: 57, satFat: 25, sodium: 2300 });
+    expect(p.targets).toMatchObject({ protein: 170, fat: 64, carbs: 259, fiber: 32, addedSugar: 30, satFat: 25, sodium: 2300 });
     expect(p.why.kcal).toContain('Katch-McArdle, from 144.4 lbs of lean mass');
     expect(p.why.kcal).toContain('Minus 476 a day to lose about 1 lb a week (0.5% of your weight).');
     expect(p.why.protein).toBe('1 g per lb of your 15% goal weight (~170 lbs).');
@@ -80,7 +80,7 @@ test.describe('on the Intake tab', () => {
   test('with no weight, targets stay on the meal plan and invite a weigh-in', async ({ app, page }) => {
     await app.open();
     await app.tab('intake');
-    await expect(page.locator('.in-hero-num')).toContainText('/ 1,905');
+    await expect(page.locator('.in-hero-num')).toContainText('/ 1,940');
     await expect(page.locator('.in-body')).toContainText('Set targets from your body');
     await expect(page.locator('.in-body')).toContainText('15% body fat');
   });
@@ -126,7 +126,7 @@ test.describe('on the Intake tab', () => {
   test('weight alone falls back to the meal plan and says what’s missing', async ({ app, page }) => {
     await app.open({ seed: { 'wt-weighins': { '2026-06-15': 190 } } });
     await app.tab('intake');
-    await expect(page.locator('.in-hero-num')).toContainText('/ 1,905');
+    await expect(page.locator('.in-hero-num')).toContainText('/ 1,940');
     await expect(page.locator('.in-body-sub')).toContainText('Add your body fat % — or height, age and sex');
   });
 
