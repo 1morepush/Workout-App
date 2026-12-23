@@ -18,7 +18,7 @@ test('tapping dots logs sets, and tapping a done dot takes it back', async ({ ap
 test('sets can be logged on an earlier day, under that day’s date', async ({ app, page }) => {
   await app.open({ time: '2026-06-17T10:00:00-04:00' });   // Wednesday
   await page.click('.day-pill[data-day="1"]');              // Monday
-  await expect(page.locator('#heroLabel')).toHaveText('MONDAY');
+  await expect(page.locator('#heroLabel')).toHaveText('Monday');
   await dot(page, 0, 0).click();
   expect(Object.keys(await app.storage('wt-done'))).toEqual(['2026-06-15']);
   expect(Object.keys(await app.storage('wt-history'))).toEqual(['2026-06-15']);

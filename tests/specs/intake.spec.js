@@ -45,7 +45,7 @@ test.describe('without a Groq key', () => {
   test('scanning explains the key, and manual entry still works', async ({ app, page }) => {
     await app.open();
     await app.tab('intake');
-    await expect(page.locator('.in-hero-num')).toContainText('/ 1,905');   // summed from the meal plan
+    await expect(page.locator('.in-hero-num')).toContainText('/ 1,940');   // summed from the meal plan
     await expect(page.locator('.in-add-btn.locked')).toHaveCount(2);
     await page.click('[data-act="scan"]');
     await expect(page.locator('#intakeSheet')).toContainText('Groq API key');
@@ -79,7 +79,7 @@ test.describe('with a key', () => {
     await expect(page.locator('#intakeSheet .in-live')).toContainText('380 kcal');
     await page.click('[data-sa="commit"]');
     const row = page.locator('.in-entry').first();
-    await expect(row).toContainText('LABEL');
+    await expect(row).toContainText('Label');
     await expect(row).toContainText('2 × 1/2 block (43g)');
     await expect(row).toContainText('Sodium 77%');   // 1,760 of 2,300 mg
   });
@@ -90,7 +90,7 @@ test.describe('with a key', () => {
     await expect(page.locator('[data-sa="commit"]')).toHaveText('Add 2 foods');
     await page.click('[data-sa="commit"]');
     await expect(page.locator('.in-entry')).toHaveCount(2);
-    await expect(page.locator('.in-entry').first()).toContainText('EST.');
+    await expect(page.locator('.in-entry').first()).toContainText('Estimate');
     await expect(page.locator('.in-entry').first()).toContainText('1 large');
     await expect(page.locator('.in-entry').first()).not.toContainText('1 × 1 large');
   });
@@ -171,10 +171,10 @@ test.describe('with a key', () => {
   });
 });
 
-test('the review sheet’s Add button isn’t the rust warning colour on leg day', async ({ app, page }) => {
+test('the review sheet’s Add button keeps the Intake colour on leg day', async ({ app, page }) => {
   await app.open({ time: '2026-06-17T10:00:00-04:00', seed: KEY });   // Wednesday = legs
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--day-color').trim())).toBe('#C8552A');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--day-color').trim())).toBe('#4FC98C');
   await app.tab('intake');
   await page.click('[data-act="manual"]');
-  await expect(page.locator('#intakeSheet .btn-confirm')).toHaveCSS('background-color', 'rgb(201, 168, 76)');
+  await expect(page.locator('#intakeSheet .btn-confirm')).toHaveCSS('background-color', 'rgb(127, 171, 255)');
 });

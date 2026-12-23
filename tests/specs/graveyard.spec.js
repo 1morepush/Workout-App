@@ -13,7 +13,7 @@ test.describe('past midnight', () => {
     for (let i = 0; i < 3; i++) await dot(page, 0, i).click();
     await page.clock.setSystemTime(new Date('2026-06-16T00:05:00-04:00'));
     await page.clock.runFor(61_000);   // the once-a-minute day check runs
-    await expect(page.locator('#hdrDatePill')).toHaveText('MON, JUN 15');
+    await expect(page.locator('#hdrDatePill')).toHaveText('Mon, Jun 15');
     await dot(page, 0, 3).click();
     expect(await app.storage('wt-done')).toEqual({ '2026-06-15': { [b.id]: 4 } });
     expect(Object.keys(await app.storage('wt-history'))).toEqual(['2026-06-15']);
@@ -25,9 +25,9 @@ test.describe('past midnight', () => {
     await dot(page, 0, 0).click();
     await page.clock.setSystemTime(new Date('2026-06-16T07:00:00-04:00'));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.locator('#heroLabel')).toHaveText('TODAY');
-    await expect(page.locator('#heroDayType')).toHaveText('PULL DAY');
-    await expect(page.locator('#hdrDatePill')).toHaveText('TUE, JUN 16');
+    await expect(page.locator('#heroLabel')).toHaveText('Today');
+    await expect(page.locator('#heroDayType')).toHaveText('Pull Day');
+    await expect(page.locator('#hdrDatePill')).toHaveText('Tue, Jun 16');
     await dot(page, 0, 0).click();
     const h = await app.storage('wt-history');
     expect(Object.keys(h).sort()).toEqual(['2026-06-15', '2026-06-16']);
@@ -181,7 +181,7 @@ test.describe('GitHub backup', () => {
     await app.tab('history');
     await page.fill('.gist-inp', 'ghp_test');
     await page.evaluate(() => { window.confirm = () => false; });
-    await page.getByRole('button', { name: 'RESTORE', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect.poll(() => gh.calls).toContain('GET /gists');
     expect(await app.storage('wt-gh-token')).toBeNull();
     expect(await app.storage('wt-gh-gist-id')).toBeNull();
@@ -196,7 +196,7 @@ test.describe('GitHub backup', () => {
     await fakeGitHub(page, { g1: { updated_at: 'T0', content: '{}' } });
     await app.tab('history');
     await page.fill('.gist-inp', 'ghp_test');
-    await page.getByRole('button', { name: 'RESTORE', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(page.locator('#syncMsg')).toHaveText('✗ Restore failed: That backup is empty');
     expect(await app.storage('wt-gh-token')).toBeNull();
   });
@@ -206,7 +206,7 @@ test.describe('GitHub backup', () => {
     await fakeGitHub(page, { g1: { updated_at: 'T0', content: BACKUP } });
     await app.tab('history');
     await page.fill('.gist-inp', 'ghp_test');
-    await page.getByRole('button', { name: 'RESTORE', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(page.locator('#syncMsg')).toHaveText('✓ Restored from GitHub');
     expect(await app.storage('wt-gh-token')).toBe('ghp_test');
     expect(await app.storage('wt-gh-gist-id')).toBe('g1');
@@ -219,7 +219,7 @@ test.describe('GitHub backup', () => {
     await dot(page, 0, 0).click();   // schedules a backup of this phone's data in 4 s
     await app.tab('history');
     let release; gh.holdGet = new Promise(r => { release = r; });
-    await page.getByRole('button', { name: 'RESTORE', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect.poll(() => gh.calls).toContain('GET /gists/g1');
     await page.clock.runFor(5000);   // the scheduled backup's moment passes while the restore is reading
     release();
@@ -239,7 +239,7 @@ test.describe('GitHub backup', () => {
     expect(patches(gh)).toEqual([]);
     // Sync Now asks, and replaces it only on OK.
     await app.tab('history');
-    await page.getByRole('button', { name: 'SYNC NOW' }).click();
+    await page.getByRole('button', { name: 'Sync now' }).click();
     await expect.poll(() => patches(gh)).toEqual(['PATCH /gists/g1']);
     expect(await app.storage('wt-gh-remote-at')).toBe(gh.gists.g1.updated_at);
   });
@@ -259,7 +259,7 @@ test.describe('GitHub backup', () => {
     const gh = await fakeGitHub(page, { g1: { updated_at: '2026-06-01T10:00:00Z', content: BACKUP } });
     await app.tab('history');
     await page.fill('.gist-inp', 'ghp_test');
-    await page.getByRole('button', { name: 'CONNECT & SYNC' }).click();
+    await page.getByRole('button', { name: 'Connect and sync' }).click();
     await expect(page.locator('#syncMsg')).toHaveText('✓ Backed up to GitHub');
     expect(gh.calls.filter(c => c.startsWith('POST'))).toEqual([]);
     expect(patches(gh)).toEqual(['PATCH /gists/g1']);
@@ -269,7 +269,7 @@ test.describe('GitHub backup', () => {
   test('a token with no backup behind it shows the setup card, not “Connected”', async ({ app, page }) => {
     await app.open({ seed: { 'wt-gh-token': 'ghp_test' } });
     await app.tab('history');
-    await expect(page.getByRole('button', { name: 'CONNECT & SYNC' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect and sync' })).toBeVisible();
     await expect(page.locator('#gistSection')).not.toContainText('Connected');
   });
 

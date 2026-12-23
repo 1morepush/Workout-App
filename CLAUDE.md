@@ -27,7 +27,7 @@ that is a guess must never look like a fact. So:
   *suggests* a correction from weigh-ins; it's applied when the user taps Use.
 - Intake flags come from fixed thresholds (FDA daily values, 20% = "high"), not
   from the model. The model only reads labels and estimates meals, and every
-  result goes through a review sheet before it is saved, tagged `LABEL`/`EST.`.
+  result goes through a review sheet before it is saved, tagged Label or Estimate.
 
 If a feature involves a judgement about training or food, it belongs in plain,
 testable code — not in a prompt.
@@ -71,8 +71,10 @@ Say in your reply which digit moved and why.
   completion budget — keep headroom. A weekly GitHub Action
   (`.github/workflows/groq-models.yml`) checks both IDs against Groq's pages and
   opens an issue if one is being retired; it never swaps the model itself.
-- **`--day-color` is rust on leg days.** Never use it for warnings; the Intake
-  tab pins its own semantic colours for that reason.
+- **Colours have jobs.** Blue, yellow and green are push, pull and leg days
+  (`TYPE_COLOR` on graphite, `TYPE_FIELD` for the header). `--day-color` is only
+  for Train; the other tabs pin their own. Red is nobody's day colour, so it can
+  always mean "over a limit" or "delete". Never use `--day-color` for a warning.
 - **Model output is untrusted.** Render it with `textContent`, never
   `innerHTML`.
 - **Feedback loops.** Calibration assumes intake = the current target when meals
@@ -86,8 +88,17 @@ Say in your reply which digit moved and why.
   new file the app needs offline goes in its `CORE` list; bump `CACHE` only if
   the caching itself changes. `github.io` is shared with other apps, so never
   clear caches or service workers that aren't this app's.
-- **Floating buttons.** The add/reset buttons reach ~185px up from the bottom.
-  `#main` has matching bottom padding so the last card can scroll clear.
+- **Floating buttons.** Add and Reset used to float and cover the cards. They
+  now sit under the last lift; keep controls in the page, not over it.
+- **Health claims need a source.** Cards once said a lift was the "#1 APT
+  corrective" and that a deload must never be skipped; neither held up. Training
+  and food advice shown in the app carries a link (`OVERLOAD_RULES`, the weekly
+  sets check, `ADDED_SUGAR_WHY`), and `MEAL_PLAN` values come from USDA
+  FoodData Central with totals added up in code.
+- **Saved plans don't get new defaults.** `wt-plans` is the user's own copy, so
+  changing `defaultData()` only reaches new installs. Built-in wording is
+  translated when shown (`OLD_NOTES`, `sentence()`), and plan changes are offered
+  with a tap and an Undo, never applied silently.
 
 ## Verifying before you push
 
@@ -102,7 +113,7 @@ In Claude Code on the web, don't run `playwright install`; point at the
 preinstalled browser instead (check the build number with `ls /opt/pw-browsers`):
 
 ```sh
-CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome npx playwright test
+CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npx playwright test
 ```
 
 - Every test opens the app at a fixed moment (Monday 15 June 2026, New York) on

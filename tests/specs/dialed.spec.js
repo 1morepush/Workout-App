@@ -176,8 +176,8 @@ test.describe('Meal tab', () => {
   test('chips are the plan’s real totals, and no gap card without a body target', async ({ app, page }) => {
     await app.open();
     await app.tab('meal');
-    await expect(page.locator('.macro-chip').first()).toContainText('1,905');
-    await expect(page.locator('.meal-sub')).toHaveText('~1,905 KCAL · 181G PROTEIN · DAILY');
+    await expect(page.locator('.macro-chip').first()).toContainText('1,940');
+    await expect(page.locator('.meal-sub')).toHaveText('About 1,940 calories and 173 g of protein a day');
     await expect(page.locator('.meal-gap')).toHaveCount(0);
   });
 
@@ -185,9 +185,9 @@ test.describe('Meal tab', () => {
     await app.open({ seed: { 'wt-body': BODY, 'wt-weighins': { [TODAY]: 190 } } });
     await app.tab('meal');
     const gap = page.locator('.meal-gap');
-    await expect(gap.locator('.meal-gap-row', { hasText: 'Calories' })).toContainText('2,290 target · plan 1,905 · 385 short');
-    await expect(gap.locator('.meal-gap-row', { hasText: 'Protein' })).toContainText('170g target · plan 181g · 11g over');
-    await expect(gap).toContainText('Eat about 385 kcal more a day: roughly 20% bigger portions');
+    await expect(gap.locator('.meal-gap-row', { hasText: 'Calories' })).toContainText('2,290 target · plan 1,940 · 350 short');
+    await expect(gap.locator('.meal-gap-row', { hasText: 'Protein' })).toContainText('170g target · plan 173g · about right');
+    await expect(gap).toContainText('Eat about 350 kcal more a day: roughly 18% bigger portions');
     await expect(gap).toContainText('Targets come from your body on the Intake tab.');
   });
 });

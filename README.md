@@ -13,6 +13,8 @@ Five tabs, all stored in `localStorage` and optionally synced to a GitHub Gist:
 ### 🏋️ Train
 - **Day-based workout plan** — each day has its own exercises (built around a RECOMP 18-month plan)
 - **Set tracker** — tap to log sets and reps as you complete them; visual progress bar shows completed vs. planned
+- **Weekly sets check** — counts the sets your plan gives each muscle against the 10 a week, over two or more days, that the American College of Sports Medicine recommends, and offers extra leg work when it falls short
+- **How this plan works** — the training rules in plain words, linked to the research
 - **Plan targets, with the reason** — each lift shows this week's target from the 12-week plan and why: your start weight, the phase, the steps added, or what a deload is 65% of. Tap **Use** to take it
 - **Reps in one tap** — logging a set opens a row of number buttons (your rep range, with last time's reps for that set shown); one tap logs it. `#` opens the keyboard for anything else
 - **Undo** — clearing sets, resetting a day, deleting an exercise or a History session shows Undo for a few seconds; it brings the sets back with their reps and weights
@@ -22,7 +24,7 @@ Five tabs, all stored in `localStorage` and optionally synced to a GitHub Gist:
 - **Workout complete banner** — fires when all exercises are done
 
 ### 🥗 Meal
-- **Daily meal plan** — pre-defined meals with items, kcal, and protein per meal
+- **Daily meal plan** — pre-defined meals with kcal and protein per food (USDA FoodData Central) and totals added up from them
 - **Toggle views** — switch between Today's plan and a full macro summary
 - **Gap to your target** — once your targets come from your body, shows how the menu compares and how to close the gap
 
@@ -30,7 +32,7 @@ Five tabs, all stored in `localStorage` and optionally synced to a GitHub Gist:
 - **Scan a nutrition label** — snap a photo; the app reads the per-serving values and you set how many servings you had
 - **Describe a meal** — type "double cheeseburger and large fries" and it estimates each food
 - **Manual entry** — type the numbers yourself; works without an API key
-- **Review before saving** — every AI result opens in an editable sheet, marked `LABEL` or `EST.`
+- **Review before saving** — every AI result opens in an editable sheet, marked Label or Estimate
 - **Too much today** — flags any limit you've passed (sodium, added sugar, saturated fat, calories, carbs, fat), worst first, with the foods that put you over
 - **Eat less of / avoid** — flags foods carrying 20%+ of a daily limit in one serving (the FDA's threshold for "high") and anything with trans fat
 - **Targets from your body** — enter your weight (and body fat % if you know it) and calories and macros are set to reach a body-fat goal (15% by default): goal weight, a steady deficit, protein at 1 g per lb of goal weight. Each target says how it was worked out
@@ -160,7 +162,7 @@ The AI is never called for real — tests fake Groq's responses — so no API ke
 | What | How |
 |------|-----|
 | Architecture | Single HTML file — zero build step, zero dependencies |
-| Styling | CSS custom properties, dark warm theme (gold `#C9A84C` + rust `#C8552A`) |
+| Styling | CSS custom properties; bumper-plate colours on graphite (blue push, yellow pull, green legs) |
 | Typography | Bebas Neue (headings) + Outfit (body) + DM Mono (data labels) |
 | PWA | `sw.js` service worker (network-first, falls back to the saved copy offline), `manifest.json` + icons |
 | Storage | `localStorage` for all data persistence |
