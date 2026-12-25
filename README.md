@@ -4,6 +4,14 @@ A mobile-first progressive web app for tracking gym workouts, meals, and trainin
 
 **[Launch App →](https://1morepush.github.io/Workout-App/)**
 
+<p align="center">
+  <img src="docs/train.png" width="32%" alt="Train tab on a blue push day: bench press with two of four sets done and one-tap rep buttons">
+  <img src="docs/pull-day.png" width="32%" alt="Train tab on a yellow pull day, with every set done and a Workout complete banner">
+  <img src="docs/leg-day.png" width="32%" alt="Train tab on a green leg day, with every set done">
+</p>
+
+<p align="center"><sub>Blue for push, yellow for pull, green for legs. The bar loads up as you finish each lift. All screenshots use made-up data.</sub></p>
+
 ---
 
 ## What It Does
@@ -19,14 +27,22 @@ Five tabs, all stored in `localStorage` and optionally synced to a GitHub Gist:
 - **Reps in one tap** — logging a set opens a row of number buttons (your rep range, with last time's reps for that set shown); one tap logs it. `#` opens the keyboard for anything else
 - **Undo** — clearing sets, resetting a day, deleting an exercise or a History session shows Undo for a few seconds; it brings the sets back with their reps and weights
 - **When to add weight** — each lift reads last session's reps (double progression): add weight once every set hit the top of the range, otherwise stay and add reps. Tap **Use** to take a new weight
-- **Rest timer** — starts automatically after logging a set; flashes when rest is over
-- **Add / reset exercises** — FAB buttons to add a custom exercise or reset the day
-- **Workout complete banner** — fires when all exercises are done
+- **Rest timer** — starts automatically after logging a set; beeps and says so when rest is over
+- **Add / reset exercises** — buttons under your last lift add a custom exercise or reset the day
+- **Workout complete banner** — shows when all exercises are done
+
+<p align="center">
+  <img src="docs/weekly-sets.png" width="32%" alt="Weekly sets card: upper body meets 10 sets a week, leg muscles fall short, with a button to add leg work">
+</p>
 
 ### 🥗 Meal
 - **Daily meal plan** — pre-defined meals with kcal and protein per food (USDA FoodData Central) and totals added up from them
-- **Toggle views** — switch between Today's plan and a full macro summary
+- **Toggle views** — switch between the meal plan and a weekly grocery list you can tick off
 - **Gap to your target** — once your targets come from your body, shows how the menu compares and how to close the gap
+
+<p align="center">
+  <img src="docs/meal.png" width="32%" alt="Meal tab: daily totals, the gap to your target, and calories and protein for each food">
+</p>
 
 ### 🍽️ Intake
 - **Scan a nutrition label** — snap a photo; the app reads the per-serving values and you set how many servings you had
@@ -42,11 +58,20 @@ Five tabs, all stored in `localStorage` and optionally synced to a GitHub Gist:
 - **Targets** — before a weight is entered they come from your meal plan; any number you set yourself wins
 - **Back-log** — step to previous days to add something you forgot
 
+<p align="center">
+  <img src="docs/intake.png" width="32%" alt="Intake tab: calories left today, weight trend, scan, describe and manual buttons, and high-sodium food flagged">
+</p>
+
 ### 📊 History
 - **Workout log** — every session, with reps per set; edit sets, weights and reps for past sessions
-- **Strength charts** — per-exercise volume/rep history over time
+- **Strength charts** — weight over time for your key lifts
+- **Muscle volume** — a body map of what you've trained most
 - **Gist sync status** — shows last sync time and lets you trigger a manual sync
 - **What's new** — release notes for every version; a dot on the History tab means there's something you haven't seen
+
+<p align="center">
+  <img src="docs/history.png" width="32%" alt="History tab: muscle map, strength chart and workout log">
+</p>
 
 ### 🤖 Coach
 - **AI personal trainer** — powered by Groq API (free tier)
@@ -55,6 +80,12 @@ Five tabs, all stored in `localStorage` and optionally synced to a GitHub Gist:
 - **Knows your food** — your body goal, today's targets and what you've eaten (label vs. estimate), so it can say what to eat next
 - **Persistent chat** — conversation history saved in `localStorage`
 - **Setup flow** — paste your Groq API key once; stored locally, never sent anywhere except Groq
+
+<p align="center">
+  <img src="docs/coach.png" width="32%" alt="Coach tab: a question about bench weight, answered from the plan">
+</p>
+
+<p align="center"><sub>Example reply, written for this screenshot.</sub></p>
 
 ---
 
@@ -129,7 +160,7 @@ Your token is stored in `localStorage` and only ever sent to `api.github.com`.
 ## AI Coach Setup (Optional)
 
 1. Get a free API key at [console.groq.com](https://console.groq.com)
-2. In the app → Coach tab → paste your key and tap **Activate Coach**
+2. In the app → Coach tab → paste your key and tap **Start the Coach**
 3. The key is saved in `localStorage` — never leaves your device except when calling Groq
 
 The same key powers label scanning and meal estimates in the Intake tab. Models used: `openai/gpt-oss-20b` (Coach) and `qwen/qwen3.8-27b` (Intake, reads images). Groq retires models regularly — if a tab starts erroring, check [console.groq.com/docs/deprecations](https://console.groq.com/docs/deprecations) and update `COACH_MODEL` / `INTAKE_MODEL` in `index.html`. A weekly check (GitHub Actions, Mondays) watches Groq's deprecation page and opens an issue here if either model is listed for shutdown.
@@ -138,7 +169,7 @@ The same key powers label scanning and meal estimates in the Intake tab. Models 
 
 ## Customizing Workouts
 
-The workout plan and meal plan are defined as data arrays inline in `index.html`. Edit them to change movements, sets, reps, meals, and macros.
+The workout plan and meal plan are defined as data arrays inline in `index.html`. Edit them to change movements, sets, reps, meals, and macros. Workout changes there only reach new installs: once the app has run, your phone keeps its own copy of the plan, which you edit in the app.
 
 ---
 
@@ -155,6 +186,12 @@ npx playwright test
 
 The AI is never called for real — tests fake Groq's responses — so no API key is needed.
 
+To retake the screenshots in this README after changing how the app looks:
+
+```bash
+README_SHOTS=1 npx playwright test readme-shots
+```
+
 ---
 
 ## Tech Stack
@@ -163,7 +200,7 @@ The AI is never called for real — tests fake Groq's responses — so no API ke
 |------|-----|
 | Architecture | Single HTML file — zero build step, zero dependencies |
 | Styling | CSS custom properties; bumper-plate colours on graphite (blue push, yellow pull, green legs) |
-| Typography | Bebas Neue (headings) + Outfit (body) + DM Mono (data labels) |
+| Typography | Barlow Condensed (headings and big numbers) + Barlow (everything else) |
 | PWA | `sw.js` service worker (network-first, falls back to the saved copy offline), `manifest.json` + icons |
 | Storage | `localStorage` for all data persistence |
 | Sync | GitHub Gist API (optional, requires personal access token) |
@@ -181,6 +218,7 @@ Workout-App/
 ├── manifest.json # For installing it (Add to Home Screen); with icon-192.png, icon-512.png, apple-touch-icon.png
 ├── CLAUDE.md     # How to work on this repo with Claude Code: the core rule, versioning, known pitfalls
 ├── start.sh      # Launches a local HTTP server (needed for service worker)
+├── docs/         # Screenshots for this README
 ├── tests/        # Browser tests (Playwright) — dev-only, the app has no dependencies
 ├── .github/workflows/tests.yml        # Runs the tests on every pull request
 ├── .github/workflows/groq-models.yml  # Weekly: opens an issue if Groq is retiring a model the app uses

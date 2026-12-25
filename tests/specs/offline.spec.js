@@ -43,6 +43,9 @@ async function openServed(page, url) {
 }
 
 test('once opened, the app opens again with no signal', async ({ page }) => {
+  // A fixed Monday: on the real clock this failed every Thursday and Sunday, when
+  // the plan rests and there are no cards.
+  await page.clock.install({ time: new Date('2026-06-15T10:00:00-04:00') });
   const s = await serve();
   const errors = await openServed(page, s.url);
   await stop(s);                                    // no signal
