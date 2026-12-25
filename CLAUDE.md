@@ -128,6 +128,9 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npx playwrigh
 - A new feature comes with tests, and a bug fix with a test that fails without
   the fix. Before trusting a new test, break the code it covers and watch it fail.
 - Tests change nothing a user can see, so they get no release entry.
+- If a visible change dates the README's screenshots, retake them with
+  `README_SHOTS=1 npx playwright test readme-shots` (made-up data only) and look
+  at each one before committing.
 - Still look at screenshots of anything you changed visually. Several layout bugs
   here were only visible that way.
 
